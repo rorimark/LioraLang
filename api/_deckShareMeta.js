@@ -140,7 +140,7 @@ export const escapeHtml = (value) =>
 
 export const escapeAttribute = (value) => escapeHtml(value).replace(/"/g, "&quot;");
 
-export const loadDeckBySlug = async (slug) => {
+export const createHubClient = () => {
   const supabaseUrl = toCleanString(globalThis.process?.env?.VITE_SUPABASE_URL || "");
   const supabaseKey = toCleanString(
     globalThis.process?.env?.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || "",
@@ -150,17 +150,23 @@ export const loadDeckBySlug = async (slug) => {
     return null;
   }
 
-  const supabase = createClient(supabaseUrl, supabaseKey, {
+  return createClient(supabaseUrl, supabaseKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },
   });
+};
+
+export const loadDeckBySlug = async (slug, supabase = createHubClient()) => {
+  if (!supabase || !slug) {
+    return null;
+  }
 
   const { data, error } = await supabase
     .from("hub_decks")
-    .select("slug,title,description,source_language,target_languages,tags,words_count")
+    .select("id,slug,title,description,source_language,target_languages,tags,words_count,downloads_count")
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
@@ -172,11 +178,44 @@ export const loadDeckBySlug = async (slug) => {
   return data || null;
 };
 
+// The newest published file of a deck: its version names the preview image,
+// so a new version gets a new picture rather than a cached old one.
+export const loadLatestVersion = async (deckId, supabase = createHubClient()) => {
+  if (!supabase || !deckId) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("hub_deck_versions")
+    .select("version,file_path")
+    .eq("deck_id", deckId)
+    .order("version", { ascending: false })
+    .limit(1);
+
+  if (error || !Array.isArray(data)) {
+    return null;
+  }
+
+  return data[0] || null;
+};
+
+export const buildDeckImagePath = (deckSlug, version) => {
+  const params = new URLSearchParams({ deckSlug });
+
+  if (version) {
+    params.set("v", String(version));
+  }
+
+  return `/api/og-deck-image?${params.toString()}`;
+};
+
 export const resolveDeckShareContext = async (request) => {
   const baseUrl = resolveBaseUrl(request);
   const requestUrl = resolveRequestUrl(request, baseUrl);
   const deckSlug = resolveDeckSlug(request, baseUrl);
-  const deck = deckSlug ? await loadDeckBySlug(deckSlug.toLowerCase()) : null;
+  const supabase = createHubClient();
+  const deck = deckSlug ? await loadDeckBySlug(deckSlug.toLowerCase(), supabase) : null;
+  const version = deck ? await loadLatestVersion(deck.id, supabase) : null;
   const deckTitle = toCleanString(deck?.title) || "Community Deck";
   const pageTitle = `${deckTitle} · ${APP_NAME}`;
   const pageDescription = trimMetaText(
@@ -195,6 +234,8 @@ export const resolveDeckShareContext = async (request) => {
       requestUrl && baseUrl
         ? `${baseUrl}${requestUrl.pathname}${requestUrl.search}`
         : buildAbsoluteUrl(baseUrl, buildShareDeckRoute(deckSlug)),
-    imageUrl: buildAbsoluteUrl(baseUrl, "/og/deck-share-preview.png"),
+    imageUrl: deck
+      ? buildAbsoluteUrl(baseUrl, buildDeckImagePath(deck.slug, version?.version))
+      : buildAbsoluteUrl(baseUrl, "/og/deck-share-preview.png"),
   };
 };

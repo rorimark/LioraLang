@@ -5,8 +5,10 @@ import {
   resolveDeckShareContext,
 } from "./_deckShareMeta.js";
 
-const PREVIEW_CRAWLER_PATTERN =
-  /bot|crawler|spider|preview|telegrambot|discordbot|facebookexternalhit|facebot|twitterbot|whatsapp|slackbot|linkedinbot|skypeuripreview|vkshare|applebot/i;
+// Must match at least everything vercel.json sends here from /app/browse/,
+// or a reader sent here would be sent straight back (scripts/vercelConfig.test.js).
+export const PREVIEW_CRAWLER_PATTERN =
+  /bot|crawler|spider|preview|facebookexternalhit|facebot|whatsapp|slack|linkedin|vkshare|embedly|pinterest|mastodon/i;
 
 const resolveUserAgent = (request) => {
   const userAgent = request.headers["user-agent"];

@@ -4,6 +4,8 @@ import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 
 afterEach(() => {
+  // Server code (api/) is tested in Node, where there is no page to clean.
+  if (typeof window === "undefined") return;
   cleanup();
   window.sessionStorage.clear();
   window.localStorage.clear();

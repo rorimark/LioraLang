@@ -29,6 +29,12 @@ Vite wybiera platformę przez `VITE_APP_TARGET`. `@platform-target` wskazuje `pa
 
 Web używa bazy `/`, desktop `./`. Web zawiera landing page, lokalizowane strony i przekierowania publicznych linków talii. Desktop zaczyna od Nauki. Wspólne strony są pod `/app/`.
 
+## Publiczne linki do talii
+
+Talia z Huba ma dwa adresy: `/share/decks/<slug>`, który kopiuje aplikacja, oraz `/app/browse/<slug>` z paska adresu. Robotom budującym podglądy linków oba adresy zwraca `api/share-deck.js` z nazwą, opisem i obrazem talii; ludzi przekierowuje do aplikacji. Adres z Huba trafia tam według user agenta w `vercel.json`, a `scripts/vercelConfig.test.js` sprawdza, że wszystko, co tam trafia, funkcja też uznaje za robota, aby nikt nie wpadł w pętlę przekierowań.
+
+Obraz rysuje `api/og-deck-image.js`: PNG 1200×630 składany przez Satori z modułów `api/_og/`. Pokazuje nazwę talii, języki, tematy i liczby oraz jedną prawdziwą fiszkę talii z odpowiedzią pod spodem. `deckSample.js` wybiera fiszkę tak samo dla każdego linku do jednej wersji; adres obrazu zawiera numer wersji, więc nowa wersja dostaje nowy obraz. Czcionki leżą w `api/_og/fonts/` jako statyczne WOFF, bo Satori nie czyta WOFF2.
+
 ## Dostęp do danych
 
 UI używa `usePlatformService` z `@shared/providers`:

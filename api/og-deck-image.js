@@ -1,89 +1,117 @@
+import { Buffer } from "node:buffer";
+import { readFileSync } from "node:fs";
+import { ImageResponse } from "@vercel/og";
+import { BRAND_WORDMARK } from "../packages/shared/src/config/brand.js";
+import { HUB_STORAGE_BUCKET } from "../packages/shared/src/config/hubRemoteImport.js";
 import {
-  APP_NAME,
-  escapeHtml,
+  createHubClient,
+  loadDeckBySlug,
+  loadLatestVersion,
   normalizeTextArray,
-  resolveDeckShareContext,
+  resolveBaseUrl,
+  resolveDeckSlug,
   toCleanString,
 } from "./_deckShareMeta.js";
+import { OG_HEIGHT, OG_WIDTH, buildDeckOgTree } from "./_og/deckOgLayout.js";
+import { pickSampleCard, resolveSideLabels } from "./_og/deckSample.js";
 
-const OG_WIDTH = 1200;
-const OG_HEIGHT = 630;
-const MAX_TAGS = 4;
+const FALLBACK_IMAGE = "/og/deck-share-preview.png";
+const PACKAGE_TIMEOUT_MS = 2500;
 
-const truncateText = (value, maxLength) => {
-  const normalizedValue = toCleanString(value);
+// Each file is named in full so the bundler sees and ships it.
+const FONT_FILES = [
+  ["Nunito", 700, new URL("./_og/fonts/nunito-latin-700-normal.woff", import.meta.url)],
+  ["Nunito", 700, new URL("./_og/fonts/nunito-latin-ext-700-normal.woff", import.meta.url)],
+  ["Nunito", 700, new URL("./_og/fonts/nunito-cyrillic-700-normal.woff", import.meta.url)],
+  ["Nunito", 800, new URL("./_og/fonts/nunito-latin-800-normal.woff", import.meta.url)],
+  ["Nunito", 800, new URL("./_og/fonts/nunito-latin-ext-800-normal.woff", import.meta.url)],
+  ["Nunito", 800, new URL("./_og/fonts/nunito-cyrillic-800-normal.woff", import.meta.url)],
+  ["Nunito", 900, new URL("./_og/fonts/nunito-latin-900-normal.woff", import.meta.url)],
+  ["Nunito", 900, new URL("./_og/fonts/nunito-latin-ext-900-normal.woff", import.meta.url)],
+  ["Nunito", 900, new URL("./_og/fonts/nunito-cyrillic-900-normal.woff", import.meta.url)],
+  ["JetBrains Mono", 500, new URL("./_og/fonts/jetbrains-mono-latin-500-normal.woff", import.meta.url)],
+  ["JetBrains Mono", 500, new URL("./_og/fonts/jetbrains-mono-latin-ext-500-normal.woff", import.meta.url)],
+  ["JetBrains Mono", 500, new URL("./_og/fonts/jetbrains-mono-cyrillic-500-normal.woff", import.meta.url)],
+];
+const LOGO_FILE = new URL("../public/icons/icon-192.png", import.meta.url);
 
-  if (!normalizedValue || normalizedValue.length <= maxLength) {
-    return normalizedValue;
+let assets = null;
+
+const loadAssets = () => {
+  if (!assets) {
+    assets = {
+      fonts: FONT_FILES.map(([name, weight, url]) => ({ name, weight, style: "normal", data: readFileSync(url) })),
+      logoSrc: `data:image/png;base64,${readFileSync(LOGO_FILE).toString("base64")}`,
+    };
   }
 
-  return `${normalizedValue.slice(0, maxLength - 1).trimEnd()}…`;
+  return assets;
 };
 
-const buildTagBadges = (tags) =>
-  tags
-    .slice(0, MAX_TAGS)
-    .map((tag, index) => {
-      const x = 88 + index * 178;
+// The deck's file, for the entry the card shows. A slow or missing file only
+// costs the sample: the preview is drawn without it.
+const loadDeckPackage = async (supabase, filePath) => {
+  if (!supabase || !toCleanString(filePath)) {
+    return null;
+  }
 
-      return `
-        <rect x="${x}" y="386" width="154" height="44" rx="22" fill="#252525" stroke="#313131" />
-        <text x="${x + 77}" y="414" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="600" fill="#d3d0cb">${escapeHtml(truncateText(tag, 14))}</text>
-      `;
-    })
-    .join("");
+  try {
+    const { data, error } = await supabase.storage.from(HUB_STORAGE_BUCKET).createSignedUrl(filePath, 60);
 
-const buildImageSvg = ({
-  deckTitle,
-  pageDescription,
-  deck,
-}) => {
-  const safeTitle = escapeHtml(truncateText(deckTitle, 44));
-  const safeDescription = escapeHtml(truncateText(pageDescription, 120));
-  const wordsCount = Number.isFinite(Number(deck?.words_count)) ? Number(deck.words_count) : 0;
-  const sourceLanguage = toCleanString(deck?.source_language);
-  const targetLanguages = normalizeTextArray(deck?.target_languages);
-  const tags = normalizeTextArray(deck?.tags);
-  const languageLine =
-    sourceLanguage && targetLanguages.length > 0
-      ? `${sourceLanguage} → ${targetLanguages.join(", ")}`
-      : sourceLanguage || targetLanguages.join(", ");
-  const safeLanguageLine = escapeHtml(truncateText(languageLine, 36));
-  const safeStats = escapeHtml(
-    wordsCount > 0 ? `${wordsCount} words` : "Community deck",
-  );
+    if (error || !data?.signedUrl) {
+      return null;
+    }
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="#141414"/>
-  <rect x="44" y="44" width="1112" height="542" rx="28" fill="#1f1f1f" stroke="#2d2d2d" stroke-width="2"/>
-  <rect x="88" y="88" width="74" height="74" rx="22" fill="#7d99f3"/>
-  <text x="125" y="135" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="32" font-weight="800" fill="#f7f5f2">LL</text>
+    const response = await fetch(data.signedUrl, { signal: AbortSignal.timeout(PACKAGE_TIMEOUT_MS) });
+    return response.ok ? JSON.parse(await response.text()) : null;
+  } catch {
+    return null;
+  }
+};
 
-  <rect x="916" y="88" width="196" height="56" rx="28" fill="#191919" stroke="#303030"/>
-  <text x="1014" y="123" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="600" fill="#d3d0cb">${safeStats}</text>
+export const renderDeckImage = async ({ deck, deckPackage }) => {
+  const { fonts, logoSrc } = loadAssets();
+  const labels = resolveSideLabels(deckPackage, deck);
+  const tree = buildDeckOgTree({
+    title: toCleanString(deck?.title),
+    labels,
+    tags: normalizeTextArray(deck?.tags),
+    wordsCount: Math.max(0, Number(deck?.words_count) || 0),
+    downloadsCount: Math.max(0, Number(deck?.downloads_count) || 0),
+    sample: pickSampleCard(deckPackage, deck?.slug || ""),
+    logoSrc,
+    brand: BRAND_WORDMARK,
+  });
+  const image = new ImageResponse(tree, { width: OG_WIDTH, height: OG_HEIGHT, fonts });
 
-  <text x="88" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="58" font-weight="800" fill="#f4f2ee">${safeTitle}</text>
-  <text x="88" y="272" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="28" font-weight="600" fill="#9fa8bc">${safeLanguageLine}</text>
-  <text x="88" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="29" font-weight="500" fill="#b5b0a8">${safeDescription}</text>
-
-  ${buildTagBadges(tags)}
-
-  <rect x="88" y="474" width="1024" height="68" rx="22" fill="#171717" stroke="#2b2b2b"/>
-  <text x="124" y="517" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#ece8e1">${APP_NAME}</text>
-  <text x="1112" y="517" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="500" fill="#8f8b84">Shared community deck</text>
-</svg>`;
+  return Buffer.from(await image.arrayBuffer());
 };
 
 export default async function handler(request, response) {
-  const { deckTitle, pageDescription, deck } = await resolveDeckShareContext(request);
-  const svg = buildImageSvg({
-    deckTitle,
-    pageDescription,
-    deck,
-  });
+  const baseUrl = resolveBaseUrl(request);
+  const deckSlug = resolveDeckSlug(request, baseUrl).toLowerCase();
 
-  response.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  response.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
-  response.status(200).send(svg);
+  try {
+    const supabase = createHubClient();
+    const deck = await loadDeckBySlug(deckSlug, supabase);
+
+    if (!deck) {
+      response.writeHead(302, { Location: FALLBACK_IMAGE });
+      response.end();
+      return;
+    }
+
+    const version = await loadLatestVersion(deck.id, supabase);
+    const deckPackage = await loadDeckPackage(supabase, version?.file_path);
+    const png = await renderDeckImage({ deck, deckPackage });
+
+    response.setHeader("Content-Type", "image/png");
+    // The URL carries the deck's version, so a new version is a new image;
+    // a day of caching only lets the counts lag.
+    response.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+    response.status(200).send(png);
+  } catch {
+    response.writeHead(302, { Location: FALLBACK_IMAGE });
+    response.end();
+  }
 }

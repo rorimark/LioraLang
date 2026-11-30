@@ -6,6 +6,17 @@
       "destination": "/api/share-deck?deckSlug=:deckSlug"
     },
     {
+      "source": "/app/browse/:deckSlug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|[Cc]rawler|[Ss]pider|[Pp]review|facebookexternalhit|[Ff]acebot|WhatsApp|[Ss]lack|LinkedIn|vkShare|Embedly|Pinterest|Mastodon).*"
+        }
+      ],
+      "destination": "/api/share-deck?deckSlug=:deckSlug"
+    },
+    {
       "source": "/:locale(uk|ru|pl|de|es|fr|it|pt|tr|cs|ja)",
       "destination": "/:locale/index.html"
     },
@@ -13,5 +24,10 @@
       "source": "/(.*)",
       "destination": "/app.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/og-deck-image.js": {
+      "includeFiles": "{api/_og/fonts/**,public/icons/icon-192.png}"
+    }
+  }
 }

@@ -29,6 +29,12 @@ Vite selects the platform through `VITE_APP_TARGET`. `@platform-target` points t
 
 Web uses base `/`; desktop uses `./`. Web includes the landing page, localized pages and public deck-link redirects. Desktop starts with Learn. Shared pages are under `/app/`.
 
+## Public deck links
+
+A Hub deck has two addresses: `/share/decks/<slug>`, which the app copies, and `/app/browse/<slug>` from the address bar. For link-preview crawlers both are served by `api/share-deck.js` with the deck's name, description and image; people are sent on to the app. `vercel.json` routes the browse address by user agent, and `scripts/vercelConfig.test.js` checks that everything it routes there is also recognised as a crawler, so no reader is sent in a loop.
+
+The image is `api/og-deck-image.js`: a 1200×630 PNG drawn with Satori from `api/_og/`. It shows the deck's name, languages, topics and counts, and one real entry of the deck as a study card with its answer underneath. `deckSample.js` picks the entry the same way for every share of a version; the image address carries the version, so a new version gets a new picture. Fonts are shipped as static WOFF files in `api/_og/fonts/`, because Satori does not read WOFF2.
+
 ## Data access
 
 UI uses `usePlatformService` from `@shared/providers`:
