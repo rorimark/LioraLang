@@ -264,6 +264,10 @@ export const createWebHubRepository = () => {
       scheduleFlushQueuedHubActions();
       return hubDecksApi.listDecks(payload);
     },
+    async listDeckFacets() {
+      const hubDecksApi = await getHubDecksApi();
+      return hubDecksApi.listDeckFacets();
+    },
     async listOwnDecks() {
       const hubDecksApi = await getHubDecksApi();
       scheduleFlushQueuedHubActions();

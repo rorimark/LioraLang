@@ -6,9 +6,24 @@ const useAppPreferencesMock = vi.fn();
 const copyTextToClipboardMock = vi.fn();
 const navigateMock = vi.fn();
 
-vi.mock("react-router", () => ({
-  useNavigate: () => navigateMock,
-}));
+// The list keeps its state in the address; here the address is plain state.
+const searchParamsLog = [];
+
+vi.mock("react-router", async () => {
+  const { useState } = await import("react");
+
+  return {
+    useNavigate: () => navigateMock,
+    useSearchParams: () => {
+      const [params, setParams] = useState(() => new URLSearchParams());
+      const update = (next, options) => {
+        searchParamsLog.push({ value: String(next), replace: Boolean(options?.replace) });
+        setParams(new URLSearchParams(next));
+      };
+      return [params, update];
+    },
+  };
+});
 
 vi.mock("@shared/providers", () => ({
   usePlatformService: (...args) => usePlatformServiceMock(...args),
@@ -231,8 +246,76 @@ describe("useBrowseDecksPanel", () => {
           page: 1,
           pageSize: 12,
           search: "travel",
+          sort: "popular",
+          language: "",
+          tag: "",
         });
       });
+    });
+  });
+
+  describe("filters", () => {
+    it("narrows by language and topic, orders, and starts again from the first page", async () => {
+      const hubRepository = {
+        isConfigured: () => true,
+        listDecks: vi.fn().mockResolvedValue({ items: [createHubDeck()], total: 30 }),
+        listDeckFacets: vi.fn().mockResolvedValue({
+          languages: [{ value: "Polish", count: 3 }],
+          tags: [{ value: "Travel", count: 2 }],
+        }),
+      };
+      usePlatformServiceMock.mockImplementation((serviceName) =>
+        serviceName === "deckRepository" ? {} : hubRepository,
+      );
+
+      const { useBrowseDecksPanel } = await import("./useBrowseDecksPanel.js");
+      const { result } = renderHook(() => useBrowseDecksPanel());
+
+      await waitFor(() => expect(result.current.facets.languages).toHaveLength(1));
+
+      act(() => result.current.handlePageChange(2));
+      await waitFor(() => expect(hubRepository.listDecks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })));
+
+      act(() => result.current.changeLanguage({ target: { value: "Polish" } }));
+      await waitFor(() =>
+        expect(hubRepository.listDecks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, language: "Polish" })),
+      );
+
+      act(() => result.current.changeTag("Travel"));
+      act(() => result.current.changeSort({ target: { value: "newest" } }));
+      await waitFor(() =>
+        expect(hubRepository.listDecks).toHaveBeenLastCalledWith(
+          expect.objectContaining({ language: "Polish", tag: "Travel", sort: "newest" }),
+        ),
+      );
+      expect(result.current.hasFilters).toBe(true);
+      expect(searchParamsLog.at(-1).value).toBe("lang=Polish&topic=Travel&sort=newest");
+
+      act(() => result.current.clearFilters());
+      await waitFor(() =>
+        expect(hubRepository.listDecks).toHaveBeenLastCalledWith(
+          expect.objectContaining({ language: "", tag: "", sort: "newest" }),
+        ),
+      );
+    });
+
+    it("still lists decks when the filters cannot load", async () => {
+      const hubRepository = {
+        isConfigured: () => true,
+        listDecks: vi.fn().mockResolvedValue(createListResponse([createHubDeck()])),
+        listDeckFacets: vi.fn().mockRejectedValue(new Error("offline")),
+      };
+      usePlatformServiceMock.mockImplementation((serviceName) =>
+        serviceName === "deckRepository" ? {} : hubRepository,
+      );
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      const { useBrowseDecksPanel } = await import("./useBrowseDecksPanel.js");
+      const { result } = renderHook(() => useBrowseDecksPanel());
+
+      await waitFor(() => expect(result.current.decks).toHaveLength(1));
+      expect(result.current.facets).toEqual({ languages: [], tags: [] });
+      warn.mockRestore();
     });
   });
 });

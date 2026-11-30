@@ -71,3 +71,10 @@
     padding: 8px 38px 8px 34px;
   }
 }
+
+/* The field has its own clear key; the browser's would be a second one. */
+.ui-search-field__input::-webkit-search-cancel-button,
+.ui-search-field__input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

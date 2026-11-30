@@ -1,6 +1,6 @@
 import { memo, useCallback } from "react";
 import { Link } from "react-router";
-import { FiLink } from "react-icons/fi";
+import { FiDownload, FiLink } from "react-icons/fi";
 import { DeckLanguagePair, HubDeckAction, normalizeHubTags } from "@entities/deck";
 import { Button } from "@shared/ui";
 import { buildBrowseDeckRoute } from "@shared/config/routes";
@@ -8,9 +8,35 @@ import { useI18n } from "@shared/lib/i18n";
 
 // One line of tags; the deck's page lists them all.
 const MAX_VISIBLE_TAGS = 3;
+const SKELETON_CARDS = 6;
 const EMPTY_OBJECT = Object.freeze({});
 const EMPTY_ARRAY = Object.freeze([]);
 
+// Placeholders of a card's size, so the page does not jump when the decks arrive.
+export const BrowseDeckCardSkeletons = memo(() => (
+  <div className="hub-grid" aria-hidden="true">
+    {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+      <div key={index} className="hub-card hub-card--skeleton">
+        <div className="hub-card__band">
+          <span className="hub-card__bone hub-card__bone--pair" />
+        </div>
+        <div className="hub-card__body">
+          <span className="hub-card__bone hub-card__bone--title" />
+          <span className="hub-card__bone" />
+          <span className="hub-card__bone hub-card__bone--short" />
+        </div>
+      </div>
+    ))}
+  </div>
+));
+
+BrowseDeckCardSkeletons.displayName = "BrowseDeckCardSkeletons";
+
+/**
+ * The Hub's decks as cards. A card's head is drawn like the head of a
+ * study card: the languages on a label above the red rule. The whole card
+ * opens the deck; its keys (copy the link, add) stay keys.
+ */
 export const BrowseDeckCardList = memo(({ deckList = EMPTY_OBJECT }) => {
   const { t, formatDate, formatNumber } = useI18n();
   const decks = Array.isArray(deckList.decks) ? deckList.decks : EMPTY_ARRAY;
@@ -31,12 +57,8 @@ export const BrowseDeckCardList = memo(({ deckList = EMPTY_OBJECT }) => {
     [actions, findDeck],
   );
 
-  if (decks.length === 0) {
-    return <div className="browse-decks-panel__empty">{t("browse.empty")}</div>;
-  }
-
   return (
-    <div className="hub-grid" aria-live="polite">
+    <div className="hub-grid">
       {decks.map((deck) => {
         const title = deck?.title || t("browse.untitled");
         const tags = normalizeHubTags(deck?.tags, deck?.languages);
@@ -45,36 +67,49 @@ export const BrowseDeckCardList = memo(({ deckList = EMPTY_OBJECT }) => {
         const deckLink = slug ? buildBrowseDeckRoute(slug) : "";
         const description = typeof deck?.description === "string" ? deck.description.trim() : "";
         const updatedAt = formatDate(deck?.latestVersion?.createdAt || deck?.createdAt);
-        const meta = [
-          t("browse.wordsCount", { count: Number(deck?.wordsCount) || 0 }),
-          t("account.hub.downloads", { count: Number(deck?.downloadsCount) || 0 }),
-          updatedAt ? t("browse.updatedOn", { date: updatedAt }) : "",
-        ].filter(Boolean);
+        const downloads = Number(deck?.downloadsCount) || 0;
 
         return (
-          <article className="hub-card" key={deck.id}>
-            <header className="hub-card__head">
-              <h3 className="hub-card__title">
-                {deckLink ? <Link to={deckLink}>{title}</Link> : title}
-              </h3>
+          <article className={`hub-card${deckLink ? " is-linked" : ""}`} key={deck.id}>
+            <div className="hub-card__band">
               <DeckLanguagePair source={deck?.sourceLanguage} targets={deck?.targetLanguages} pictureSide={deck?.pictureSide} />
-            </header>
+              <span className="hub-card__count">{t("browse.wordsCount", { count: Number(deck?.wordsCount) || 0 })}</span>
+            </div>
 
-            {description ? <p className="hub-card__description">{description}</p> : null}
+            <div className="hub-card__body">
+              <h3 className="hub-card__title">
+                {deckLink ? (
+                  <Link className="hub-card__open" to={deckLink}>
+                    {title}
+                  </Link>
+                ) : (
+                  title
+                )}
+              </h3>
 
-            {visibleTags.length > 0 ? (
-              <ul className="hub-card__tags" aria-label={t("decks.table.tags")}>
-                {visibleTags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-                {tags.length > visibleTags.length ? (
-                  <li className="hub-card__tags-more">+{formatNumber(tags.length - visibleTags.length)}</li>
-                ) : null}
-              </ul>
-            ) : null}
+              {description ? <p className="hub-card__description">{description}</p> : null}
+
+              {visibleTags.length > 0 ? (
+                <ul className="hub-card__tags" aria-label={t("decks.table.tags")}>
+                  {visibleTags.map((tag) => (
+                    <li key={tag}>{tag}</li>
+                  ))}
+                  {tags.length > visibleTags.length ? (
+                    <li className="hub-card__tags-more">+{formatNumber(tags.length - visibleTags.length)}</li>
+                  ) : null}
+                </ul>
+              ) : null}
+            </div>
 
             <footer className="hub-card__foot">
-              <span className="hub-card__meta">{meta.join(" · ")}</span>
+              <span className="hub-card__meta">
+                <span className="hub-card__stat" title={t("account.hub.downloads", { count: downloads })}>
+                  <FiDownload aria-hidden="true" />
+                  <span className="sr-only">{t("account.hub.downloads", { count: downloads })}</span>
+                  <span aria-hidden="true">{formatNumber(downloads)}</span>
+                </span>
+                {updatedAt ? <span>{t("browse.updatedOn", { date: updatedAt })}</span> : null}
+              </span>
               <div className="hub-card__actions">
                 <Button
                   data-deck-id={deck.id}

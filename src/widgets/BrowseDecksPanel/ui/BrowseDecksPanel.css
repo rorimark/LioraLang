@@ -1,38 +1,180 @@
 /* ===== Hub =====
-   Decks other people published. Each card says what the deck is (its
-   name, the languages it goes between, what it is about), how big and how
-   used it is in one line, and one key: add it, or open it once added. */
+   Decks other people published. Above them: a search, the language, the
+   order, and the topics most decks share. Each card is a deck: its head is
+   drawn like a study card's (the languages on a label, the red rule), then
+   its name, what it is about, and one key: add it, or open it once added.
+   The whole card opens the deck. */
 
 .browse-decks-panel {
+  container-type: inline-size;
   display: grid;
   gap: 14px;
   min-height: 0;
 }
 
-.browse-decks-panel__warning,
-.browse-decks-panel__error,
-.browse-decks-panel__loading,
-.browse-decks-panel__empty {
-  border: 1px dashed var(--color-border);
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 0.82rem;
+.browse-decks-panel__lead {
+  max-width: 64ch;
+  margin: -4px 0 2px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .browse-decks-panel__warning {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
   background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
-  border-style: solid;
+  font-size: 0.86rem;
 }
 
-.browse-decks-panel__error {
-  color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
-  border-style: solid;
-}
+/* ----- search, language, order ----- */
 
-.browse-decks-panel__toolbar,
-.browse-decks-panel__search {
+.browse-decks-panel__toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 14rem) minmax(10rem, 12rem);
+  gap: 10px;
+  align-items: center;
   min-width: 0;
+}
+
+.browse-decks-panel__search,
+.browse-decks-panel__select {
+  min-width: 0;
+}
+
+@container (max-width: 760px) {
+  .browse-decks-panel__toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .browse-decks-panel__search {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ----- topics: one row of chips, scrolled sideways when it is long ----- */
+
+.hub-topics {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 -2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hub-topics::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-topics__chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .hub-topics__chip:hover {
+    background: var(--color-surface-muted);
+  }
+}
+
+.hub-topics__chip.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.hub-topics__chip:focus-visible {
+  outline: 3px solid var(--color-primary-border);
+  outline-offset: 2px;
+}
+
+.hub-topics__count {
+  color: var(--color-text-subtle);
+  font-weight: 700;
+}
+
+.hub-topics__chip.is-active .hub-topics__count {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* ----- how many, and the way back to all of them ----- */
+
+.browse-decks-panel__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.browse-decks-panel__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.browse-decks-panel__clear:focus-visible {
+  outline: 3px solid var(--color-primary-border);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* An empty list or an error: what happened and the one thing to do. */
+.browse-decks-panel__state {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 40px 16px;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.browse-decks-panel__state p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.browse-decks-panel__results {
+  transition: opacity 160ms ease;
+}
+
+.browse-decks-panel__results.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .browse-decks-panel__pagination {
@@ -43,56 +185,117 @@
 
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
 }
 
 .hub-card {
+  --hub-band: 44px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
   min-width: 0;
-  padding: 16px 16px 12px 18px;
-  border: 2px solid var(--color-border);
+  border: 2px solid var(--flashcard-border);
   border-bottom-width: var(--edge-width);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
-  transition: border-color 140ms ease;
+  overflow: hidden;
+  transition:
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 140ms ease;
 }
 
 @media (hover: hover) {
-  .hub-card:hover {
+  .hub-card.is-linked:hover {
+    transform: translateY(-1px);
     border-color: var(--color-border-strong);
   }
 }
 
-.hub-card__head {
-  display: grid;
-  gap: 4px;
+.hub-card.is-linked:active {
+  transform: translateY(1px);
+}
+
+/* The head: the languages on a label, the word count, and the red rule. */
+.hub-card__band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--hub-band);
+  padding: 0 16px;
+  border-bottom: 2px solid var(--flashcard-header-rule);
+}
+
+.hub-card__band .deck-language-pair {
   min-width: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--flashcard-label-bg);
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hub-card__count {
+  flex: none;
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.hub-card__body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 16px 12px;
 }
 
 .hub-card__title {
+  display: -webkit-box;
   margin: 0;
-  font-size: 1.02rem;
+  overflow: hidden;
+  font-size: 1.08rem;
   font-weight: 900;
-  line-height: 1.3;
+  line-height: 1.28;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
-.hub-card__title a {
+.hub-card__open {
   color: var(--color-text);
   text-decoration: none;
 }
 
-.hub-card__title a:hover {
-  color: var(--color-primary);
+/* The title's link covers the whole card, under its keys. */
+.hub-card__open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
 }
 
-.hub-card__title a:focus-visible {
+.hub-card__open:focus-visible {
+  outline: none;
+}
+
+.hub-card:has(.hub-card__open:focus-visible) {
   outline: 3px solid var(--color-primary-border);
   outline-offset: 2px;
-  border-radius: 6px;
+}
+
+@media (hover: hover) {
+  .hub-card.is-linked:hover .hub-card__open {
+    color: var(--color-primary);
+  }
 }
 
 .hub-card__description {
@@ -100,11 +303,12 @@
   margin: 0;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .hub-card__tags {
@@ -112,7 +316,7 @@
   flex-wrap: nowrap;
   gap: 6px;
   min-width: 0;
-  margin: 0;
+  margin: 2px 0 0;
   padding: 0;
   overflow: hidden;
   list-style: none;
@@ -136,24 +340,42 @@
 /* The footer sits at the bottom whatever the card above it holds, so
    cards side by side line up. */
 .hub-card__foot {
-  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding-top: 10px;
+  margin-top: auto;
+  padding: 10px 12px 12px 16px;
   border-top: 2px solid var(--color-border);
 }
 
 .hub-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
   min-width: 0;
   color: var(--color-text-subtle);
   font-size: 0.8rem;
   font-weight: 700;
 }
 
+.hub-card__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-muted);
+}
+
+.hub-card__stat svg {
+  width: 14px;
+  height: 14px;
+}
+
 .hub-card__actions {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -171,35 +393,64 @@
   height: 16px;
 }
 
-/* ----- the key: add, or open once added ----- */
+/* ----- placeholders while the first page loads ----- */
 
-.hub-action.ui-button {
-  gap: 7px;
-  white-space: nowrap;
-  text-decoration: none;
+.hub-card--skeleton {
+  min-height: 196px;
 }
 
-.hub-action svg {
-  width: 15px;
-  height: 15px;
+.hub-card__bone {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+  animation: hub-bone 1.4s ease-in-out infinite;
 }
 
-.hub-action--owned.ui-button {
-  color: var(--color-success);
+.hub-card__bone--pair {
+  width: 9rem;
+  height: 18px;
+  border-radius: 999px;
+}
+
+.hub-card__bone--title {
+  width: 70%;
+  height: 18px;
+  margin-bottom: 4px;
+}
+
+.hub-card__bone--short {
+  width: 45%;
+}
+
+@keyframes hub-bone {
+  50% {
+    opacity: 0.5;
+  }
 }
 
 @media (max-width: 520px) {
   .browse-decks-panel {
-    gap: 10px;
+    gap: 12px;
   }
 
-  .hub-card {
-    padding: 14px 14px 12px;
+  .hub-grid {
+    gap: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hub-card {
+  .hub-card,
+  .browse-decks-panel__results {
     transition: none;
+  }
+
+  .hub-card.is-linked:hover,
+  .hub-card.is-linked:active {
+    transform: none;
+  }
+
+  .hub-card__bone {
+    animation: none;
   }
 }

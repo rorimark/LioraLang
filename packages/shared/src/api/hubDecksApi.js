@@ -1,6 +1,8 @@
 import { getSupabaseClient, hasSupabaseConfig } from "./supabaseClient";
 import {
   buildDeckSlug,
+  buildHubDeckFacets,
+  HUB_DECK_SORTS,
   HUB_DOWNLOADS_RPC_NAME,
   isInvalidHubFilePath,
   isRpcMissingError,
@@ -11,6 +13,7 @@ import {
   toCleanString,
   toCountNumber,
   toHubDeck,
+  toFilterValue,
   toPublishableDeck,
   validatePublishableDeck,
 } from "@shared/core/usecases/hub";
@@ -121,14 +124,14 @@ export const hubDecksApi = {
     return hasSupabaseConfig();
   },
 
-  async listDecks({ page = 1, pageSize = 8, search = "" } = {}) {
+  async listDecks({ page = 1, pageSize = 8, search = "", sort = "popular", language = "", tag = "" } = {}) {
     const supabase = ensureSupabaseClient();
     const normalizedPage = Number.isInteger(Number(page))
       ? Math.max(1, Number(page))
       : 1;
     const normalizedPageSize = Number.isInteger(Number(pageSize))
       ? Math.min(Math.max(1, Number(pageSize)), 50)
-      : 8;
+      : 12;
     const normalizedSearch = typeof search === "string" ? search.trim() : "";
     const from = (normalizedPage - 1) * normalizedPageSize;
     const to = from + normalizedPageSize - 1;
@@ -139,9 +142,26 @@ export const hubDecksApi = {
         "id,slug,title,description,source_language,target_languages,picture_side,is_hidden,tags,words_count,downloads_count,created_at",
         { count: "exact" },
       )
-      .eq("is_published", true)
-      .order("created_at", { ascending: false })
-      .range(from, to);
+      .eq("is_published", true);
+
+    const order = HUB_DECK_SORTS[sort] || HUB_DECK_SORTS.popular;
+    order.forEach(([column, options]) => {
+      decksQuery = decksQuery.order(column, options);
+    });
+    decksQuery = decksQuery.range(from, to);
+
+    // A language matches the side a deck is learned from or any it teaches.
+    const languageValue = toFilterValue(language);
+
+    if (languageValue) {
+      decksQuery = decksQuery.or(`source_language.eq.${languageValue},target_languages.cs.{${languageValue}}`);
+    }
+
+    const tagValue = toFilterValue(tag);
+
+    if (tagValue) {
+      decksQuery = decksQuery.filter("tags", "cs", `{${tagValue}}`);
+    }
 
     // Name or description. Commas and brackets would change the meaning of
     // the filter itself, so they are read as spaces.
@@ -201,6 +221,23 @@ export const hubDecksApi = {
       page: normalizedPage,
       pageSize: normalizedPageSize,
     };
+  },
+
+  // Every language and topic on the published decks, with how many decks
+  // carry each, for the Hub's filters. Small: three short columns per deck.
+  async listDeckFacets() {
+    const supabase = ensureSupabaseClient();
+    const { data, error } = await supabase
+      .from("hub_decks")
+      .select("source_language,target_languages,tags")
+      .eq("is_published", true)
+      .limit(2000);
+
+    if (error) {
+      throw new Error(error.message || "Failed to load Hub filters");
+    }
+
+    return buildHubDeckFacets(Array.isArray(data) ? data : []);
   },
 
   async getDeckBySlug(slug) {

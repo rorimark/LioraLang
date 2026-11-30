@@ -77,7 +77,7 @@ Import accepts `.lioradeck`, legacy `.lioralang` and supported JSON files. For m
 
 Export includes deck material and included images. It is useful for sharing, but is not a complete backup of the account or review history. [Format and compatibility](deck-format.md).
 
-Hub contains public language decks. Preview a deck, add it and report unsuitable material. Programming, mathematics and history cannot be published yet.
+Hub contains public language decks. Search them, narrow them by language or topic and order them by how often they are added, how new or how large they are; the address keeps the list, so the back button and a shared link return to it. A deck's page lists its cards as your own deck page does: filter them by level, search, change the order and open any card to see its front, back and examples. Add a deck to study it, copy its link or report unsuitable material. A shared link shows a preview with the deck's name and one of its cards. Programming, mathematics and history cannot be published yet.
 
 ## Offline and multiple devices
 

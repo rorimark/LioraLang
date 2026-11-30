@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { usePlatformService } from "@shared/providers";
 import { useAppPreferences } from "@shared/lib/appPreferences";
 import { ROUTE_PATHS } from "@shared/config/routes";
 import { copyTextToClipboard } from "@shared/lib/clipboard";
 import { buildPublicDeckShareUrl } from "@shared/lib/share";
 import { useI18n } from "@shared/lib/i18n";
-import { hubDeckSides } from "@shared/core/usecases/hub";
+import {
+  HUB_PAGE_SIZE,
+  hubDeckSides,
+  readHubListParams,
+  writeHubListParams,
+} from "@shared/core/usecases/hub";
 
 // Twelve fills two, three or four columns without a gap.
-const BROWSE_PAGE_SIZE = 12;
+const BROWSE_PAGE_SIZE = HUB_PAGE_SIZE;
 const SEARCH_DEBOUNCE_MS = 280;
+const EMPTY_FACETS = Object.freeze({ languages: [], tags: [] });
 
 const toVariant = (value) => {
   if (value === "success" || value === "warning" || value === "error" || value === "danger") {
@@ -71,13 +77,18 @@ export const useBrowseDecksPanel = () => {
   const deckRepository = usePlatformService("deckRepository");
   const hubRepository = usePlatformService("hubRepository");
   const { appPreferences } = useAppPreferences();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The list's state lives in the address bar: a reload, the back button
+  // and a shared link all land on the same list.
+  const listParams = useMemo(() => readHubListParams(searchParams), [searchParams]);
+  const { search: searchValue, language, tag, sort, page: currentPage } = listParams;
   const [decks, setDecks] = useState([]);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [searchValue, setSearchValue] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [searchInput, setSearchInput] = useState(searchValue);
   const [totalDecks, setTotalDecks] = useState(0);
+  const [facets, setFacets] = useState(EMPTY_FACETS);
   const [refreshToken, setRefreshToken] = useState(0);
   const [message, setMessage] = useState("");
   const [messageVariant, setMessageVariant] = useState("info");
@@ -108,17 +119,60 @@ export const useBrowseDecksPanel = () => {
     return { start, end };
   }, [currentPage, decks.length, totalDecks]);
 
+  // A change to what is shown starts again from the first page; turning
+  // the page keeps the rest.
+  const updateList = useCallback(
+    (changes, { replace = false } = {}) => {
+      const next = { ...listParams, page: 1, ...changes };
+      setSearchParams(writeHubListParams(next), { replace });
+    },
+    [listParams, setSearchParams],
+  );
+
+  // The field follows the address when it changes from outside (back button).
   useEffect(() => {
+    setSearchInput(searchValue);
+  }, [searchValue]);
+
+  useEffect(() => {
+    const nextSearchValue = searchInput.trim();
+
+    if (nextSearchValue === searchValue) {
+      return undefined;
+    }
+
+    // Starting a search is a step back can return from; refining it is not.
     const timeoutId = window.setTimeout(() => {
-      const nextSearchValue = searchInput.trim();
-      setSearchValue(nextSearchValue);
-      setCurrentPage(1);
+      updateList({ search: nextSearchValue }, { replace: Boolean(searchValue && nextSearchValue) });
     }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [searchInput]);
+  }, [searchInput, searchValue, updateList]);
+
+  // The languages and topics the filters offer, once per visit.
+  useEffect(() => {
+    if (!isConfigured || typeof hubRepository.listDeckFacets !== "function") {
+      return undefined;
+    }
+
+    let isCurrent = true;
+
+    hubRepository
+      .listDeckFacets()
+      .then((result) => {
+        if (isCurrent) setFacets(result || EMPTY_FACETS);
+      })
+      .catch((loadError) => {
+        // The list still works without them; only the filters stay empty.
+        console.warn(loadError);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [hubRepository, isConfigured]);
 
   useEffect(() => {
     if (!isConfigured) {
@@ -139,6 +193,9 @@ export const useBrowseDecksPanel = () => {
         page: currentPage,
         pageSize: BROWSE_PAGE_SIZE,
         search: searchValue,
+        sort,
+        language,
+        tag,
       })
       .then((response) => {
         if (requestIdRef.current !== nextRequestId) {
@@ -152,6 +209,7 @@ export const useBrowseDecksPanel = () => {
 
         setDecks(nextDecks);
         setTotalDecks(nextTotal);
+        setHasLoaded(true);
       })
       .catch((loadError) => {
         if (requestIdRef.current !== nextRequestId) {
@@ -170,15 +228,16 @@ export const useBrowseDecksPanel = () => {
 
         setIsLoading(false);
       });
-  }, [currentPage, hubRepository, isConfigured, refreshToken, searchValue]);
+  }, [currentPage, hubRepository, isConfigured, language, refreshToken, searchValue, sort, tag]);
 
+  // A page past the end, after the list shrank, becomes the last page.
   useEffect(() => {
-    if (currentPage <= totalPages) {
+    if (!hasLoaded || isLoading || currentPage <= totalPages) {
       return;
     }
 
-    setCurrentPage(totalPages);
-  }, [currentPage, totalPages]);
+    updateList({ page: totalPages }, { replace: true });
+  }, [currentPage, hasLoaded, isLoading, totalPages, updateList]);
 
   const reportMessage = useCallback((text, variant = "info") => {
     setMessage(text);
@@ -243,15 +302,8 @@ export const useBrowseDecksPanel = () => {
 
   const clearSearch = useCallback(() => {
     setSearchInput("");
-  }, []);
-
-  const goToPreviousPage = useCallback(() => {
-    setCurrentPage((value) => Math.max(1, value - 1));
-  }, []);
-
-  const goToNextPage = useCallback(() => {
-    setCurrentPage((value) => Math.min(totalPages, value + 1));
-  }, [totalPages]);
+    updateList({ search: "" }, { replace: true });
+  }, [updateList]);
 
   const handlePageChange = useCallback(
     (page) => {
@@ -261,10 +313,20 @@ export const useBrowseDecksPanel = () => {
         return;
       }
 
-      setCurrentPage(Math.max(1, Math.min(totalPages, nextPage)));
+      updateList({ page: Math.max(1, Math.min(totalPages, nextPage)) });
     },
-    [totalPages],
+    [totalPages, updateList],
   );
+
+  const changeLanguage = useCallback((event) => updateList({ language: event?.target?.value || "" }), [updateList]);
+  const changeSort = useCallback((event) => updateList({ sort: event?.target?.value || "popular" }), [updateList]);
+  const changeTag = useCallback((value) => updateList({ tag: value || "" }), [updateList]);
+
+  const hasFilters = Boolean(searchValue || language || tag);
+  const clearFilters = useCallback(() => {
+    setSearchInput("");
+    updateList({ search: "", language: "", tag: "" });
+  }, [updateList]);
 
   const importDeckFromHub = useCallback(async (deck) => {
     if (!deck?.id) {
@@ -392,9 +454,19 @@ export const useBrowseDecksPanel = () => {
   return {
     decks,
     isLoading,
+    hasLoaded,
     error: error ? t(error) : "",
     isConfigured,
     searchInput,
+    language,
+    tag,
+    sort,
+    facets,
+    hasFilters,
+    changeLanguage,
+    changeSort,
+    changeTag,
+    clearFilters,
     currentPage,
     totalPages,
     totalDecks,
@@ -405,8 +477,6 @@ export const useBrowseDecksPanel = () => {
     refreshDecks,
     handleSearchInputChange,
     clearSearch,
-    goToPreviousPage,
-    goToNextPage,
     handlePageChange,
     importDeckFromHub,
     copyDeckLink,

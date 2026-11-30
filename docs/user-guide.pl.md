@@ -77,7 +77,7 @@ Import przyjmuje `.lioradeck`, starsze `.lioralang` i obsługiwane pliki JSON. P
 
 Eksport zawiera materiał talii i dołączone obrazy. Służy udostępnianiu, ale nie jest pełną kopią konta ani historii powtórek. [Format i zgodność](deck-format.pl.md).
 
-Hub zawiera publiczne talie językowe. Możesz zobaczyć zawartość, dodać talię i zgłosić niewłaściwy materiał. Programowania, matematyki i historii nie można jeszcze publikować.
+Hub zawiera publiczne talie językowe. Możesz je wyszukiwać, zawężać według języka lub tematu i sortować według liczby dodań, daty albo rozmiaru; lista jest zapisana w adresie, więc przycisk wstecz i udostępniony link do niej wracają. Strona talii pokazuje fiszki tak jak strona twojej talii: filtr poziomu, wyszukiwanie, kolejność, a każdą fiszkę można rozwinąć, by zobaczyć przód, tył i przykłady. Talię możesz dodać do swoich, skopiować do niej link lub zgłosić niewłaściwy materiał. Udostępniony link pokazuje podgląd z nazwą talii i jedną z jej fiszek. Programowania, matematyki i historii nie można jeszcze publikować.
 
 ## Offline i kilka urządzeń
 
