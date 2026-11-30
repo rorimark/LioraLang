@@ -777,7 +777,30 @@ export default {
     "addNamed": "{name} zu meinen Decks hinzufügen",
     "inLibrary": "In meinen Decks",
     "openInLibrary": "{name} in meinen Decks öffnen",
-    "updatedOn": "aktualisiert am {date}"
+    "updatedOn": "aktualisiert am {date}",
+    "lead": "Decks, die andere geteilt haben. Öffne eines, um die Karten zu sehen, und füge es hinzu, um zu lernen.",
+    "copyLinkShort": "Link kopieren",
+    "offer": {
+      "add": "Füge das Deck hinzu, um damit zu lernen",
+      "owned": "Dieses Deck ist in deinen Decks"
+    },
+    "sort": {
+      "popular": "Am häufigsten hinzugefügt",
+      "newest": "Neueste",
+      "largest": "Meiste Karten"
+    },
+    "language": {
+      "label": "Sprache",
+      "any": "Jede Sprache"
+    },
+    "topics": {
+      "label": "Themen",
+      "all": "Alle Themen"
+    },
+    "results": {
+      "one": "{count} Deck",
+      "other": "{count} Decks"
+    }
   },
   "progress": {
     "stages": {

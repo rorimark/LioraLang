@@ -757,7 +757,29 @@ export default {
     "addNamed": "「{name}」をマイデッキに追加",
     "inLibrary": "マイデッキにあります",
     "openInLibrary": "マイデッキの「{name}」を開く",
-    "updatedOn": "{date}更新"
+    "updatedOn": "{date}更新",
+    "lead": "ほかの人が共有したデッキです。開くとカードを確認でき、追加すると学習を始められます。",
+    "copyLinkShort": "リンクをコピー",
+    "offer": {
+      "add": "マイデッキに追加して学習を始めましょう",
+      "owned": "このデッキはマイデッキにあります"
+    },
+    "sort": {
+      "popular": "追加が多い順",
+      "newest": "新しい順",
+      "largest": "カードが多い順"
+    },
+    "language": {
+      "label": "言語",
+      "any": "すべての言語"
+    },
+    "topics": {
+      "label": "トピック",
+      "all": "すべてのトピック"
+    },
+    "results": {
+      "other": "{count}個のデッキ"
+    }
   },
   "progress": {
     "stages": {

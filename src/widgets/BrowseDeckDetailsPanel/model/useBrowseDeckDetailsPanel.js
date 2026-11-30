@@ -11,11 +11,10 @@ import {
   parseDeckPackageMedia,
   resolveImportConfig,
 } from "@shared/core/usecases/importExport";
-import { useCardCatalog } from "@features/card-catalog";
 import { useI18n } from "@shared/lib/i18n";
 import { hubDeckSides } from "@shared/core/usecases/hub";
+import { WORDS_PAGE, buildWordFacet, filterHubWords, sortHubWords } from "./hubWordsModel";
 
-const FILTERS_BREAKPOINT = 1450;
 const EMPTY_IMAGE_SOURCES = new Map();
 
 // The pictures a hub package carries, as URLs the preview can show. They
@@ -30,14 +29,6 @@ const buildPreviewImageSources = (parsedPackage) =>
 
 const revokeImageSources = (sources) => {
   sources.forEach((url) => URL.revokeObjectURL(url));
-};
-
-const isNarrowViewport = () => {
-  if (typeof window === "undefined") {
-    return false;
-  }
-
-  return window.matchMedia(`(max-width: ${FILTERS_BREAKPOINT}px)`).matches;
 };
 
 const toVariant = (value) => {
@@ -98,7 +89,7 @@ export const useBrowseDeckDetailsPanel = (deckSlug) => {
   const deckRepository = usePlatformService("deckRepository");
   const hubRepository = usePlatformService("hubRepository");
   const { appPreferences } = useAppPreferences();
-  const { t, errorText } = useI18n();
+  const { t, errorText, locale } = useI18n();
   const [deck, setDeck] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -117,17 +108,21 @@ export const useBrowseDeckDetailsPanel = (deckSlug) => {
     sourceLanguage: "",
     targetLanguage: "",
     tertiaryLanguage: "",
+    pictureSide: "",
+    subject: "",
+    subjectFields: null,
+    usesWordLevels: true,
   });
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
-  const [isNarrowFiltersViewport, setIsNarrowFiltersViewport] = useState(() =>
-    isNarrowViewport(),
-  );
-  const [isFiltersExpanded, setIsFiltersExpanded] = useState(false);
+  const [query, setQuery] = useState("");
+  const [facet, setFacet] = useState("");
+  const [sort, setSort] = useState("deck");
+  const [visibleCount, setVisibleCount] = useState(WORDS_PAGE);
+  const [openWordId, setOpenWordId] = useState(null);
   const requestIdRef = useRef(0);
   const previewRequestIdRef = useRef(0);
   const previewKeyRef = useRef("");
-  const cardCatalog = useCardCatalog(previewWords);
 
   const isConfigured = hubRepository.isConfigured();
   const normalizedSlug = useMemo(() => {
@@ -184,36 +179,6 @@ export const useBrowseDeckDetailsPanel = (deckSlug) => {
         setIsLoading(false);
       });
   }, [hubRepository, isConfigured, normalizedSlug, refreshToken]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return undefined;
-    }
-
-    const mediaQuery = window.matchMedia(
-      `(max-width: ${FILTERS_BREAKPOINT}px)`,
-    );
-
-    const handleViewportChange = (event) => {
-      const isNarrow = event.matches;
-      setIsNarrowFiltersViewport(isNarrow);
-      setIsFiltersExpanded(false);
-    };
-
-    if (typeof mediaQuery.addEventListener === "function") {
-      mediaQuery.addEventListener("change", handleViewportChange);
-    } else {
-      mediaQuery.addListener(handleViewportChange);
-    }
-
-    return () => {
-      if (typeof mediaQuery.removeEventListener === "function") {
-        mediaQuery.removeEventListener("change", handleViewportChange);
-      } else {
-        mediaQuery.removeListener(handleViewportChange);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     const filePath = deck?.latestVersion?.filePath || "";
@@ -289,7 +254,14 @@ export const useBrowseDeckDetailsPanel = (deckSlug) => {
           targetLanguage: importConfig.targetLanguage,
           tertiaryLanguage: importConfig.tertiaryLanguage,
           pictureSide: importConfig.pictureSide,
+          subject: parsedPackage?.deck?.subject || "",
+          subjectFields: parsedPackage?.deck?.subjectFields || null,
+          usesWordLevels: parsedPackage?.deck?.usesWordLevels !== false,
         });
+        setQuery("");
+        setFacet("");
+        setVisibleCount(WORDS_PAGE);
+        setOpenWordId(null);
       })
       .catch((loadError) => {
         if (previewRequestIdRef.current !== nextRequestId) {
@@ -366,8 +338,37 @@ export const useBrowseDeckDetailsPanel = (deckSlug) => {
     });
   }, [closePostImportModal, navigate, postImportModal.deckId]);
 
-  const toggleFilters = useCallback(() => {
-    setIsFiltersExpanded((currentState) => !currentState);
+  // ——— the words: a chip, a search, an order, and a page at a time ———
+  const wordFacet = useMemo(() => buildWordFacet(previewWords), [previewWords]);
+  const shownWords = useMemo(
+    () => sortHubWords(filterHubWords(previewWords, { kind: wordFacet.kind, facet, query }), sort, locale),
+    [facet, locale, previewWords, query, sort, wordFacet.kind],
+  );
+  const visibleWords = useMemo(() => shownWords.slice(0, visibleCount), [shownWords, visibleCount]);
+
+  const changeFacet = useCallback((value) => {
+    setFacet(value);
+    setVisibleCount(WORDS_PAGE);
+  }, []);
+
+  const changeQuery = useCallback((event) => {
+    setQuery(event?.target?.value ?? "");
+    setVisibleCount(WORDS_PAGE);
+  }, []);
+
+  const clearQuery = useCallback(() => {
+    setQuery("");
+    setVisibleCount(WORDS_PAGE);
+  }, []);
+
+  const changeSort = useCallback((event) => {
+    setSort(event?.target?.value || "deck");
+  }, []);
+
+  const showMore = useCallback(() => setVisibleCount((count) => count + WORDS_PAGE), []);
+
+  const toggleWord = useCallback((wordId) => {
+    setOpenWordId((current) => (String(current) === String(wordId) ? null : wordId));
   }, []);
 
   const refreshDeck = useCallback(() => {
@@ -515,9 +516,19 @@ export const useBrowseDeckDetailsPanel = (deckSlug) => {
     previewLanguages,
     isPreviewLoading,
     previewError: previewError ? t(previewError) : "",
-    isNarrowFiltersViewport,
-    isFiltersExpanded,
-    toggleFilters,
-    ...cardCatalog,
+    wordFacet,
+    facet,
+    changeFacet,
+    query,
+    changeQuery,
+    clearQuery,
+    sort,
+    changeSort,
+    shownCount: shownWords.length,
+    visibleWords,
+    hasMoreWords: shownWords.length > visibleWords.length,
+    showMore,
+    openWordId,
+    toggleWord,
   };
 };

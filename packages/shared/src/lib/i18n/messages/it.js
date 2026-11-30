@@ -797,7 +797,31 @@ export default {
     "addNamed": "Aggiungi «{name}» ai miei mazzi",
     "inLibrary": "Nei miei mazzi",
     "openInLibrary": "Apri «{name}» nei miei mazzi",
-    "updatedOn": "aggiornato il {date}"
+    "updatedOn": "aggiornato il {date}",
+    "lead": "Mazzi condivisi da altre persone. Aprine uno per vedere le carte e aggiungilo per iniziare a studiare.",
+    "copyLinkShort": "Copia link",
+    "offer": {
+      "add": "Aggiungi il mazzo ai tuoi per iniziare a studiare",
+      "owned": "Questo mazzo è già nei tuoi mazzi"
+    },
+    "sort": {
+      "popular": "Più aggiunti",
+      "newest": "Più recenti",
+      "largest": "Più carte"
+    },
+    "language": {
+      "label": "Lingua",
+      "any": "Qualsiasi lingua"
+    },
+    "topics": {
+      "label": "Argomenti",
+      "all": "Tutti gli argomenti"
+    },
+    "results": {
+      "one": "{count} mazzo",
+      "many": "{count} mazzi",
+      "other": "{count} mazzi"
+    }
   },
   "progress": {
     "stages": {

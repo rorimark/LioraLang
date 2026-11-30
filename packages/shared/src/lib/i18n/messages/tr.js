@@ -777,7 +777,30 @@ export default {
     "addNamed": "{name} destesini destelerime ekle",
     "inLibrary": "Destelerimde",
     "openInLibrary": "{name} destesini destelerimde aç",
-    "updatedOn": "güncellendi: {date}"
+    "updatedOn": "güncellendi: {date}",
+    "lead": "Başkalarının paylaştığı desteler. Kartlarını görmek için birini aç, öğrenmeye başlamak için ekle.",
+    "copyLinkShort": "Bağlantıyı kopyala",
+    "offer": {
+      "add": "Öğrenmeye başlamak için desteyi destelerine ekle",
+      "owned": "Bu deste destelerinde"
+    },
+    "sort": {
+      "popular": "En çok eklenen",
+      "newest": "En yeni",
+      "largest": "En çok kart"
+    },
+    "language": {
+      "label": "Dil",
+      "any": "Tüm diller"
+    },
+    "topics": {
+      "label": "Konular",
+      "all": "Tüm konular"
+    },
+    "results": {
+      "one": "{count} deste",
+      "other": "{count} deste"
+    }
   },
   "progress": {
     "stages": {

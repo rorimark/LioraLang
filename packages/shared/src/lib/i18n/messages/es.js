@@ -797,7 +797,31 @@ export default {
     "addNamed": "Añadir «{name}» a mis mazos",
     "inLibrary": "En mis mazos",
     "openInLibrary": "Abrir «{name}» en mis mazos",
-    "updatedOn": "actualizado el {date}"
+    "updatedOn": "actualizado el {date}",
+    "lead": "Mazos que otras personas han compartido. Abre uno para ver sus tarjetas y añádelo para empezar a aprender.",
+    "copyLinkShort": "Copiar enlace",
+    "offer": {
+      "add": "Añade el mazo a los tuyos para empezar a aprender",
+      "owned": "Este mazo ya está en tus mazos"
+    },
+    "sort": {
+      "popular": "Más añadidos",
+      "newest": "Más recientes",
+      "largest": "Más tarjetas"
+    },
+    "language": {
+      "label": "Idioma",
+      "any": "Cualquier idioma"
+    },
+    "topics": {
+      "label": "Temas",
+      "all": "Todos los temas"
+    },
+    "results": {
+      "one": "{count} mazo",
+      "many": "{count} mazos",
+      "other": "{count} mazos"
+    }
   },
   "progress": {
     "stages": {

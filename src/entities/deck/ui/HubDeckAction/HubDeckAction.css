@@ -1,0 +1,15 @@
+/* The key a Hub deck offers: add it, or open it once added. */
+.hub-action.ui-button {
+  gap: 7px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.hub-action svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hub-action--owned.ui-button {
+  color: var(--color-success);
+}

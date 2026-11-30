@@ -804,7 +804,31 @@ export default {
     "addNamed": "Přidat „{name}“ do mých balíčků",
     "inLibrary": "V mých balíčcích",
     "openInLibrary": "Otevřít „{name}“ v mých balíčcích",
-    "updatedOn": "aktualizováno {date}"
+    "updatedOn": "aktualizováno {date}",
+    "lead": "Balíčky, které sdíleli ostatní. Otevřete kterýkoli a prohlédněte si karty, přidejte ho a začněte se učit.",
+    "copyLinkShort": "Kopírovat odkaz",
+    "offer": {
+      "add": "Přidejte si balíček a začněte se učit",
+      "owned": "Tento balíček už máte mezi svými"
+    },
+    "sort": {
+      "popular": "Nejčastěji přidávané",
+      "newest": "Nejnovější",
+      "largest": "Nejvíce karet"
+    },
+    "language": {
+      "label": "Jazyk",
+      "any": "Jakýkoli jazyk"
+    },
+    "topics": {
+      "label": "Témata",
+      "all": "Všechna témata"
+    },
+    "results": {
+      "one": "{count} balíček",
+      "few": "{count} balíčky",
+      "other": "{count} balíčků"
+    }
   },
   "progress": {
     "stages": {

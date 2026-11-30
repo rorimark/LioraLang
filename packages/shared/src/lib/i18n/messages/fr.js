@@ -797,7 +797,31 @@ export default {
     "addNamed": "Ajouter « {name} » à mes decks",
     "inLibrary": "Dans mes decks",
     "openInLibrary": "Ouvrir « {name} » dans mes decks",
-    "updatedOn": "mis à jour le {date}"
+    "updatedOn": "mis à jour le {date}",
+    "lead": "Des paquets partagés par d'autres. Ouvrez-en un pour voir ses cartes, ajoutez-le pour commencer à apprendre.",
+    "copyLinkShort": "Copier le lien",
+    "offer": {
+      "add": "Ajoutez ce paquet aux vôtres pour commencer à apprendre",
+      "owned": "Ce paquet est dans vos paquets"
+    },
+    "sort": {
+      "popular": "Les plus ajoutés",
+      "newest": "Les plus récents",
+      "largest": "Le plus de cartes"
+    },
+    "language": {
+      "label": "Langue",
+      "any": "Toutes les langues"
+    },
+    "topics": {
+      "label": "Sujets",
+      "all": "Tous les sujets"
+    },
+    "results": {
+      "one": "{count} paquet",
+      "many": "{count} paquets",
+      "other": "{count} paquets"
+    }
   },
   "progress": {
     "stages": {

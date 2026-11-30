@@ -3,6 +3,7 @@ import { FiCheck, FiDownload } from "react-icons/fi";
 import { Button } from "@shared/ui";
 import { buildDeckDetailsRoute } from "@shared/config/routes";
 import { useI18n } from "@shared/lib/i18n";
+import "./HubDeckAction.css";
 
 // The key a Hub deck offers: add it, or, once added, open it.
 export const HubDeckAction = ({ deck, localDeckId, isImporting, onImport, size }) => {

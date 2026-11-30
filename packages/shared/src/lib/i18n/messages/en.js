@@ -777,7 +777,30 @@ export default {
     "addNamed": "Add {name} to my decks",
     "inLibrary": "In my decks",
     "openInLibrary": "Open {name} in my decks",
-    "updatedOn": "updated {date}"
+    "updatedOn": "updated {date}",
+    "lead": "Decks other people have shared. Open one to see its cards, add it to start learning.",
+    "copyLinkShort": "Copy link",
+    "offer": {
+      "add": "Add it to your decks to start learning",
+      "owned": "This deck is in your decks"
+    },
+    "sort": {
+      "popular": "Most added",
+      "newest": "Newest",
+      "largest": "Most cards"
+    },
+    "language": {
+      "label": "Language",
+      "any": "Any language"
+    },
+    "topics": {
+      "label": "Topics",
+      "all": "All topics"
+    },
+    "results": {
+      "one": "{count} deck",
+      "other": "{count} decks"
+    }
   },
   "progress": {
     "stages": {

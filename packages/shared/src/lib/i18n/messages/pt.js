@@ -797,7 +797,31 @@ export default {
     "addNamed": "Adicionar “{name}” aos meus baralhos",
     "inLibrary": "Nos meus baralhos",
     "openInLibrary": "Abrir “{name}” nos meus baralhos",
-    "updatedOn": "atualizado em {date}"
+    "updatedOn": "atualizado em {date}",
+    "lead": "Baralhos partilhados por outras pessoas. Abra um para ver as cartas e adicione-o para começar a aprender.",
+    "copyLinkShort": "Copiar link",
+    "offer": {
+      "add": "Adicione o baralho aos seus para começar a aprender",
+      "owned": "Este baralho já está nos seus baralhos"
+    },
+    "sort": {
+      "popular": "Mais adicionados",
+      "newest": "Mais recentes",
+      "largest": "Mais cartas"
+    },
+    "language": {
+      "label": "Idioma",
+      "any": "Qualquer idioma"
+    },
+    "topics": {
+      "label": "Temas",
+      "all": "Todos os temas"
+    },
+    "results": {
+      "one": "{count} baralho",
+      "many": "{count} baralhos",
+      "other": "{count} baralhos"
+    }
   },
   "progress": {
     "stages": {

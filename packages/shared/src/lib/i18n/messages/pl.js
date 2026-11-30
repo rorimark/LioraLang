@@ -817,7 +817,32 @@ export default {
     "addNamed": "Dodaj „{name}” do moich talii",
     "inLibrary": "W moich taliach",
     "openInLibrary": "Otwórz „{name}” w moich taliach",
-    "updatedOn": "zaktualizowano {date}"
+    "updatedOn": "zaktualizowano {date}",
+    "lead": "Talie udostępnione przez innych. Otwórz dowolną, aby zobaczyć karty, i dodaj ją, aby zacząć naukę.",
+    "copyLinkShort": "Kopiuj link",
+    "offer": {
+      "add": "Dodaj talię do swoich, aby zacząć naukę",
+      "owned": "Ta talia jest już w twoich taliach"
+    },
+    "sort": {
+      "popular": "Najczęściej dodawane",
+      "newest": "Najnowsze",
+      "largest": "Najwięcej kart"
+    },
+    "language": {
+      "label": "Język",
+      "any": "Dowolny język"
+    },
+    "topics": {
+      "label": "Tematy",
+      "all": "Wszystkie tematy"
+    },
+    "results": {
+      "one": "{count} talia",
+      "few": "{count} talie",
+      "many": "{count} talii",
+      "other": "{count} talii"
+    }
   },
   "progress": {
     "stages": {

@@ -1,120 +1,175 @@
 import { BRAND_NAME } from "@shared/config/brand";
-import { memo, useMemo } from "react";
-import { FiArrowLeft, FiFilter, FiLink } from "react-icons/fi";
-import { DeckLanguagePair, HubDeckAction, normalizeHubTags, useHubLibraryIndex } from "@entities/deck";
-import { WordsTable } from "@entities/word";
+import { memo, useId, useMemo } from "react";
+import { FiAlertCircle, FiArrowLeft, FiLink, FiRefreshCw } from "react-icons/fi";
+import { DeckLanguagePair, DeckTagBadges, HubDeckAction, normalizeHubTags, useHubLibraryIndex } from "@entities/deck";
+import { DeckWordList } from "@entities/word";
 import { ReportDeckButton } from "@features/hub-report";
-import {
-  CardCatalogFilters,
-  CardCatalogPagination,
-  PAGE_SIZE_OPTIONS,
-  SORT_OPTIONS,
-} from "@features/card-catalog";
 import { PostImportChoiceModal } from "@features/deck-import";
+import { getSubjectProfile } from "@shared/core/usecases/subjects";
 import { usePageMeta } from "@shared/lib/seo";
-import { ActionModal, Button, InlineAlert, Panel } from "@shared/ui";
+import { InlineAlert, SearchField, Select } from "@shared/ui";
+import { useI18n } from "@shared/lib/i18n";
 import { useBrowseDeckDetailsPanel } from "../model";
-import "@widgets/BrowseDecksPanel/ui/BrowseDecksPanel.css";
+import { HUB_WORD_SORTS } from "../model/hubWordsModel";
 import "@widgets/DeckDetailsPanel/ui/DeckDetailsPanel.css";
 import "./BrowseDeckDetailsPanel.css";
-import { useI18n } from "@shared/lib/i18n";
+
+const SORT_LABEL_KEYS = { deck: "deck.sort.deck", az: "deck.sort.az", level: "catalog.sort.levelAsc" };
+
+// ——— The deck's words, as the learner's own deck page lists them ———
+
+const HubDeckWords = memo(({ panel, labels }) => {
+  const { t, formatNumber, partOfSpeechName } = useI18n();
+  const headingId = useId();
+  const { previewLanguages: deckSides, wordFacet } = panel;
+  const { entryText } = getSubjectProfile(deckSides.subject);
+  const usesWordLevels = deckSides.usesWordLevels !== false;
+  const total = panel.previewWords.length;
+  const facetName = (value) => (wordFacet.kind === "partOfSpeech" ? partOfSpeechName(value) : value);
+  const sorts = HUB_WORD_SORTS.filter((sort) => sort !== "level" || wordFacet.kind === "level");
+
+  if (panel.isPreviewLoading) {
+    return (
+      <section className="deck-words-view" aria-busy="true" aria-labelledby={headingId}>
+        <h3 id={headingId} className="deck-words-view__title">{t(entryText?.listKey || "editor.wordsTable")}</h3>
+        <p className="deck-words-view__none">{t("browse.loadingWords")}</p>
+      </section>
+    );
+  }
+
+  if (panel.previewError) {
+    return (
+      <section className="deck-words-view" aria-labelledby={headingId}>
+        <h3 id={headingId} className="deck-words-view__title">{t(entryText?.listKey || "editor.wordsTable")}</h3>
+        <p className="deck-words-view__none" role="alert">{panel.previewError}</p>
+      </section>
+    );
+  }
+
+  if (total === 0) {
+    return null;
+  }
+
+  return (
+    <section className="deck-words-view" aria-labelledby={headingId}>
+      <header className="deck-words-view__head">
+        <h3 id={headingId} className="deck-words-view__title">
+          {t(entryText?.listKey || "editor.wordsTable")}
+          <span className="deck-words-view__count">{formatNumber(total)}</span>
+        </h3>
+      </header>
+
+      <div className="deck-words-view__tools">
+        {wordFacet.options.length > 0 ? (
+          <div
+            className="deck-words-view__filters"
+            role="radiogroup"
+            aria-label={t(wordFacet.kind === "level" ? "catalog.level" : "catalog.partOfSpeech")}
+          >
+            {[{ value: "", count: total }, ...wordFacet.options].map((option) => (
+              <button
+                key={option.value || "all"}
+                type="button"
+                role="radio"
+                aria-checked={panel.facet === option.value}
+                className={`deck-words-view__chip${panel.facet === option.value ? " is-active" : ""}`}
+                onClick={() => panel.changeFacet(option.value)}
+              >
+                <span>{option.value ? facetName(option.value) : t("deck.filter.all")}</span>
+                <span className="deck-words-view__chip-count">{formatNumber(option.count)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="deck-words-view__search">
+          <SearchField
+            value={panel.query}
+            onChange={panel.changeQuery}
+            onClear={panel.clearQuery}
+            placeholder={t("editor.searchPlaceholder")}
+          />
+          <Select name="sort" value={panel.sort} onChange={panel.changeSort} label={t("deck.sort.label")}>
+            {sorts.map((sort) => (
+              <option key={sort} value={sort}>
+                {t(SORT_LABEL_KEYS[sort])}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      {panel.shownCount === 0 ? (
+        <p className="deck-words-view__none">
+          {panel.query.trim() ? t("editor.noMatches", { query: panel.query.trim() }) : t("deck.emptyFilter")}
+        </p>
+      ) : (
+        <>
+          <DeckWordList
+            words={panel.visibleWords}
+            labels={labels}
+            noteLabel={usesWordLevels && wordFacet.kind !== "partOfSpeech" ? t("catalog.level") : t("catalog.partOfSpeech")}
+            pictureSide={deckSides.pictureSide || ""}
+            usesWordLevels={usesWordLevels}
+            openWordId={panel.openWordId}
+            onToggle={panel.toggleWord}
+            imageSources={panel.previewImageSources}
+            renderNote={(word) => (
+              <span className="deck-word-view__when">
+                {(usesWordLevels && word.level) || (word.part_of_speech ? partOfSpeechName(word.part_of_speech) : "")}
+              </span>
+            )}
+          />
+          {panel.hasMoreWords ? (
+            <button type="button" className="deck-words-view__more" onClick={panel.showMore}>
+              {t("editor.showMore", { shown: panel.visibleWords.length, total: panel.shownCount })}
+            </button>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+});
+
+HubDeckWords.displayName = "HubDeckWords";
+
+// ——— The page ———
 
 export const BrowseDeckDetailsPanel = memo(({ deckSlug = "" }) => {
   const panel = useBrowseDeckDetailsPanel(deckSlug);
-  const { t, formatBytes, formatDate } = useI18n();
+  const { t, formatBytes, formatDate, formatNumber, languageName } = useI18n();
+  const library = useHubLibraryIndex();
+  const { deck, previewLanguages: deckSides } = panel;
 
   usePageMeta({
-    title: `${panel.deck?.title || t("browse.communityDeck")} - ${BRAND_NAME}`,
+    title: `${deck?.title || t("browse.communityDeck")} - ${BRAND_NAME}`,
     description:
-      typeof panel.deck?.description === "string" && panel.deck.description.trim().length > 0
-        ? panel.deck.description.trim()
+      typeof deck?.description === "string" && deck.description.trim().length > 0
+        ? deck.description.trim()
         : t("browse.metaDescription"),
   });
 
-  const derived = useMemo(() => ({
-    tags: normalizeHubTags(panel.deck?.tags, panel.deck?.languages),
-    fileSize: formatBytes(panel.deck?.latestVersion?.fileSizeBytes) || t("browse.unknownSize"),
-    wordsCount: Number(panel.deck?.wordsCount) || 0,
-    downloadsCount: Number(panel.deck?.downloadsCount) || 0,
-    hasDescription: typeof panel.deck?.description === "string" && panel.deck.description.trim().length > 0,
-    updatedAt:
-      formatDate(panel.deck?.latestVersion?.createdAt || panel.deck?.createdAt) || t("browse.unknownDate"),
-  }), [formatBytes, formatDate, panel.deck, t]);
-  const library = useHubLibraryIndex();
+  // What each side is called: its language, "Picture", or what the deck's
+  // subject calls it, as on the learner's own deck page.
+  const labels = useMemo(() => {
+    const { entryText } = getSubjectProfile(deckSides.subject);
 
-  const showsWordLevels = panel.levelOptions.length > 0;
-  const filterCatalog = useMemo(
-    () => ({
-      search: panel.search,
-      sort: panel.sort,
-      filters: panel.filters,
-      resultsCount: panel.totalItems,
-      levelOptions: showsWordLevels ? panel.levelOptions : [],
-      partOfSpeechOptions: panel.partOfSpeechOptions,
-      tagOptions: panel.tagOptions,
-      sortOptions: SORT_OPTIONS,
-      onSearchChange: panel.handleSearchChange,
-      onSortChange: panel.handleSortChange,
-      onToggleFilter: panel.handleToggleFilter,
-      onClearFilters: panel.handleClearFilters,
-    }),
-    [
-      panel.filters,
-      panel.handleClearFilters,
-      panel.handleSearchChange,
-      panel.handleSortChange,
-      panel.handleToggleFilter,
-      panel.levelOptions,
-      panel.partOfSpeechOptions,
-      panel.search,
-      panel.sort,
-      panel.tagOptions,
-      panel.totalItems,
-      showsWordLevels,
-    ],
-  );
-  const pagination = useMemo(
-    () => ({
-      currentPage: panel.resolvedPage,
-      totalPages: panel.totalPages,
-      pageSize: panel.pageSize,
-      pageSizeOptions: PAGE_SIZE_OPTIONS,
-      totalItems: panel.totalItems,
-      rangeStart: panel.visibleRange.start,
-      rangeEnd: panel.visibleRange.end,
-      onPageChange: panel.handlePageChange,
-      onPageSizeChange: panel.handlePageSizeChange,
-    }),
-    [
-      panel.handlePageChange,
-      panel.handlePageSizeChange,
-      panel.pageSize,
-      panel.resolvedPage,
-      panel.totalItems,
-      panel.totalPages,
-      panel.visibleRange.end,
-      panel.visibleRange.start,
-    ],
-  );
+    if (entryText) {
+      return { front: t(entryText.source.labelKey), back: t(entryText.target.labelKey), tertiary: "" };
+    }
+
+    const source = deckSides.sourceLanguage || deck?.sourceLanguage || "";
+    const target = deckSides.targetLanguage || deck?.targetLanguages?.[0] || "";
+
+    return {
+      front: deckSides.pictureSide === "source" ? t("media.label") : languageName(source),
+      back: deckSides.pictureSide === "target" ? t("media.label") : languageName(target),
+      tertiary: deckSides.tertiaryLanguage ? languageName(deckSides.tertiaryLanguage) : "",
+    };
+  }, [deck, deckSides, languageName, t]);
+
   const statusAlert = useMemo(
-    () => ({
-      text: panel.message,
-      variant: panel.messageVariant,
-      onClose: panel.clearMessage,
-    }),
+    () => ({ text: panel.message, variant: panel.messageVariant, onClose: panel.clearMessage }),
     [panel.clearMessage, panel.message, panel.messageVariant],
-  );
-  const filtersDialog = useMemo(
-    () => ({
-      isOpen: panel.isFiltersExpanded,
-      title: t("catalog.filters"),
-      description: t("catalog.filtersDescription"),
-      confirmLabel: t("catalog.apply"),
-      cancelLabel: t("common.close"),
-      onConfirm: panel.toggleFilters,
-      onClose: panel.toggleFilters,
-    }),
-    [panel.isFiltersExpanded, panel.toggleFilters, t],
   );
   const postImportModal = useMemo(
     () => ({
@@ -124,156 +179,114 @@ export const BrowseDeckDetailsPanel = memo(({ deckSlug = "" }) => {
       onContinueBrowsing: panel.closePostImportModal,
       onGoToLearn: panel.goToLearnAfterImport,
     }),
-    [
-      panel.closePostImportModal,
-      panel.goToLearnAfterImport,
-      panel.postImportModal.deckName,
-      panel.postImportModal.isOpen,
-    ],
+    [panel.closePostImportModal, panel.goToLearnAfterImport, panel.postImportModal.deckName, panel.postImportModal.isOpen],
   );
 
+  const backButton = (
+    <button type="button" className="deck-page__back" onClick={panel.openBrowseDecks}>
+      <FiArrowLeft aria-hidden />
+      <span>{t("browse.back")}</span>
+    </button>
+  );
+
+  if (!panel.isConfigured) {
+    return (
+      <article className="deck-page deck-page--message">
+        {backButton}
+        <p role="alert">{t("hub.notConfigured")}</p>
+      </article>
+    );
+  }
+
+  if (panel.isLoading) {
+    return (
+      <article className="deck-page deck-page--message" aria-busy="true">
+        <p>{t("browse.loadingDeck")}</p>
+      </article>
+    );
+  }
+
+  if (panel.error || !deck) {
+    return (
+      <article className="deck-page deck-page--message">
+        <p role="alert">
+          <FiAlertCircle aria-hidden /> {panel.error || t("browse.errors.loadDeck")}
+        </p>
+        <div className="deck-page__actions">
+          <button type="button" className="deck-page__button deck-page__button--primary" onClick={panel.refreshDeck}>
+            <FiRefreshCw aria-hidden />
+            <span>{t("common.retry")}</span>
+          </button>
+          {backButton}
+        </div>
+      </article>
+    );
+  }
+
+  const tags = normalizeHubTags(deck.tags, deck.languages);
+  const localDeckId = library.get(String(deck.id));
+  const wordsCount = Number(deck.wordsCount) || panel.previewWords.length;
+  const { entryText } = getSubjectProfile(deckSides.subject);
+  const facts = [
+    t("account.hub.downloads", { count: Number(deck.downloadsCount) || 0 }),
+    t("browse.updatedOn", { date: formatDate(deck.latestVersion?.createdAt || deck.createdAt) || t("browse.unknownDate") }),
+    formatBytes(deck.latestVersion?.fileSizeBytes),
+  ].filter(Boolean);
+
   return (
-    <Panel className="browse-deck-details">
-      <div className="browse-deck-details__header">
-        <Button variant="ghost" className="browse-deck-details__back-button" onClick={panel.openBrowseDecks}>
-          <FiArrowLeft aria-hidden="true" />
-          <span>{t("browse.back")}</span>
-        </Button>
-      </div>
+    <article className="deck-page hub-deck-page">
+      <header className="deck-page__bar">
+        {backButton}
+        <div className="deck-page__actions">
+          <button type="button" className="deck-page__button deck-page__button--quiet" onClick={panel.copyDeckLink}>
+            <FiLink aria-hidden />
+            <span>{t("browse.copyLinkShort")}</span>
+          </button>
+          <ReportDeckButton deckId={deck.id} deckTitle={deck.title} />
+        </div>
+      </header>
 
       <InlineAlert alert={statusAlert} />
 
-      {!panel.isConfigured ? (
-        <div className="browse-deck-details__warning">
-          {t("hub.notConfigured")}
+      <header className="deck-page__title">
+        <h2>{deck.title || t("browse.untitled")}</h2>
+        {deck.description ? <p className="deck-page__description">{deck.description}</p> : null}
+        <div className="deck-page__meta">
+          <DeckLanguagePair
+            source={deckSides.sourceLanguage || deck.sourceLanguage}
+            targets={deckSides.targetLanguage ? [deckSides.targetLanguage, deckSides.tertiaryLanguage] : deck.targetLanguages}
+            pictureSide={deckSides.pictureSide || deck.pictureSide || ""}
+            subject={deckSides.subject}
+            subjectFields={deckSides.subjectFields}
+          />
+          <span>
+            {entryText ? `${t(entryText.listKey)}: ${formatNumber(wordsCount)}` : t("deck.wordsCount", { count: wordsCount })}
+          </span>
+          {tags.length > 0 ? <DeckTagBadges badges={tags} inline /> : null}
         </div>
-      ) : null}
+      </header>
 
-      {panel.error ? <div className="browse-deck-details__error">{panel.error}</div> : null}
-
-      {panel.isConfigured && panel.isLoading ? (
-        <div className="browse-deck-details__loading">{t("browse.loadingDeck")}</div>
-      ) : null}
-
-      {panel.isConfigured && !panel.isLoading && !panel.error && panel.deck ? (
-        <article className="hub-hero">
-          <header className="hub-hero__head">
-            <div className="hub-hero__titles">
-              <h2>{panel.deck.title || t("browse.untitled")}</h2>
-              <DeckLanguagePair
-                source={panel.deck.sourceLanguage}
-                targets={panel.deck.targetLanguages}
-                pictureSide={panel.deck.pictureSide}
-              />
-            </div>
-            <div className="hub-hero__actions">
-              <Button
-                variant="ghost"
-                className="hub-card__link"
-                onClick={panel.copyDeckLink}
-                aria-label={t("browse.copyLink")}
-                title={t("browse.copyLink")}
-              >
-                <FiLink aria-hidden="true" />
-              </Button>
-              <ReportDeckButton deckId={panel.deck.id} deckTitle={panel.deck.title} />
-              <HubDeckAction
-                deck={panel.deck}
-                localDeckId={library.get(String(panel.deck.id))}
-                isImporting={panel.importing}
-                onImport={panel.importDeckFromHub}
-              />
-            </div>
-          </header>
-
-          {derived.hasDescription ? <p className="hub-hero__description">{panel.deck.description}</p> : null}
-
-          {derived.tags.length > 0 ? (
-            <ul className="hub-card__tags hub-hero__tags" aria-label={t("decks.table.tags")}>
-              {derived.tags.map((tag) => (
-                <li key={tag}>{tag}</li>
-              ))}
-            </ul>
-          ) : null}
-
-          <p className="hub-hero__meta">
-            {[
-              t("browse.wordsCount", { count: derived.wordsCount }),
-              t("account.hub.downloads", { count: derived.downloadsCount }),
-              t("browse.updatedOn", { date: derived.updatedAt }),
-              derived.fileSize,
-            ].join(" · ")}
-          </p>
-        </article>
-      ) : null}
-
-      {panel.isConfigured && !panel.isLoading && !panel.error && panel.deck ? (
-        <>
-          <header className="browse-deck-details__preview-head">
-            <h3>{t("browse.preview")}</h3>
-            <span>{t("browse.wordsCount", { count: panel.totalItems })}</span>
-          </header>
-
-          {panel.isPreviewLoading ? (
-            <div className="browse-deck-details__loading">
-              {t("browse.loadingWords")}
-            </div>
-          ) : panel.previewError ? (
-            <div className="browse-deck-details__error">{panel.previewError}</div>
-          ) : (
-            <>
-              {panel.isNarrowFiltersViewport && (
-                <div className="browse-deck-details__preview-actions">
-                  <Button
-                    className="cards-panel__filters-button"
-                    onClick={panel.toggleFilters}
-                    aria-expanded={panel.isFiltersExpanded}
-                  >
-                    <FiFilter aria-hidden />
-                    <span>{panel.isFiltersExpanded ? t("catalog.hideFilters") : t("catalog.showFilters")}</span>
-                  </Button>
-                </div>
-              )}
-
-              <div className="dictionary-workspace">
-                <div className="dictionary-table-area">
-                  <WordsTable
-                    words={panel.paginatedWords}
-                    imageSources={panel.previewImageSources}
-                    languageLabels={panel.previewLanguages}
-                    showLevelColumn={showsWordLevels}
-                  />
-
-                  <CardCatalogPagination pagination={pagination} />
-                </div>
-
-                <aside className="dictionary-filters-aside">
-                  {!panel.isNarrowFiltersViewport && (
-                    <CardCatalogFilters catalog={filterCatalog} />
-                  )}
-                </aside>
-              </div>
-            </>
-          )}
-        </>
-      ) : null}
-
-      {panel.isConfigured
-        && !panel.isLoading
-        && !panel.error
-        && panel.deck
-        && panel.isNarrowFiltersViewport ? (
-        <ActionModal
-          dialog={filtersDialog}
-        >
-          <div className="dictionary-filters-modal">
-            <CardCatalogFilters catalog={filterCatalog} />
+      {/* Where the learner's own deck says how far they are, a Hub deck
+          says how to make it theirs. */}
+      <section className="deck-study hub-deck-offer" aria-label={t("browse.import")}>
+        <div className="deck-study__head">
+          <div className="deck-study__text">
+            <p className="deck-study__headline">{t(localDeckId ? "browse.offer.owned" : "browse.offer.add")}</p>
+            <p className="deck-study__detail">{facts.join(" · ")}</p>
           </div>
-        </ActionModal>
-      ) : null}
+          <HubDeckAction
+            deck={deck}
+            localDeckId={localDeckId}
+            isImporting={panel.importing}
+            onImport={panel.importDeckFromHub}
+          />
+        </div>
+      </section>
+
+      <HubDeckWords panel={panel} labels={labels} />
 
       <PostImportChoiceModal modal={postImportModal} />
-    </Panel>
+    </article>
   );
 });
 
