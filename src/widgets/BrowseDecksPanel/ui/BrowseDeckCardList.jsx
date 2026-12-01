@@ -73,7 +73,7 @@ export const BrowseDeckCardList = memo(({ deckList = EMPTY_OBJECT }) => {
           <article className={`hub-card${deckLink ? " is-linked" : ""}`} key={deck.id}>
             <div className="hub-card__band">
               <DeckLanguagePair source={deck?.sourceLanguage} targets={deck?.targetLanguages} pictureSide={deck?.pictureSide} />
-              <span className="hub-card__count">{t("browse.wordsCount", { count: Number(deck?.wordsCount) || 0 })}</span>
+              <span className="hub-card__count">{t("deck.wordsCount", { count: Number(deck?.wordsCount) || 0 })}</span>
             </div>
 
             <div className="hub-card__body">

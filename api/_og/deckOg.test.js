@@ -90,7 +90,7 @@ describe("the preview layout", () => {
         brand: "liora",
       }),
     );
-    expect(text).toEqual(expect.arrayContaining(["Travel", "English", "Polish", "4", "words", "1", "download"]));
+    expect(text).toEqual(expect.arrayContaining(["Travel", "English", "Polish", "4", "cards", "1", "download"]));
   });
 });
 

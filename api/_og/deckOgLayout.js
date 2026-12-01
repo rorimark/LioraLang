@@ -281,7 +281,9 @@ const gradeKeys = () =>
 export const buildDeckOgTree = ({ title, labels, tags, wordsCount, downloadsCount, sample, logoSrc, brand }) => {
   const safeTitle = truncate(title, 64) || "Community deck";
   const isCode = sample?.subject === "programming";
-  const unit = labels.subject === "language" ? (wordsCount === 1 ? "word" : "words") : wordsCount === 1 ? "card" : "cards";
+  // "cards", whatever the subject: a deck of definitions or questions is
+  // not a list of words.
+  const unit = wordsCount === 1 ? "card" : "cards";
   const longAnswer = Boolean(sample) && (sample.subject !== "language" || sample.back.length > 24);
 
   const front = !sample
