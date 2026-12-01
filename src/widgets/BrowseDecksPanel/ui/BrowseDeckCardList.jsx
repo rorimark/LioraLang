@@ -108,7 +108,7 @@ export const BrowseDeckCardList = memo(({ deckList = EMPTY_OBJECT }) => {
                   <span className="sr-only">{t("account.hub.downloads", { count: downloads })}</span>
                   <span aria-hidden="true">{formatNumber(downloads)}</span>
                 </span>
-                {updatedAt ? <span>{t("browse.updatedOn", { date: updatedAt })}</span> : null}
+                {updatedAt ? <span className="hub-card__date">{t("browse.updatedOn", { date: updatedAt })}</span> : null}
               </span>
               <div className="hub-card__actions">
                 <Button

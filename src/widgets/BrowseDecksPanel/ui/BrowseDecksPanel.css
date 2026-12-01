@@ -191,6 +191,7 @@
 
 .hub-card {
   --hub-band: 44px;
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -200,20 +201,14 @@
   border-radius: var(--radius-panel);
   background: var(--color-surface);
   overflow: hidden;
-  transition:
-    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 140ms ease;
+  transition: border-color 140ms ease;
 }
 
+/* Hover changes the edge, never the position: cards in a grid stay level. */
 @media (hover: hover) {
   .hub-card.is-linked:hover {
-    transform: translateY(-1px);
     border-color: var(--color-border-strong);
   }
-}
-
-.hub-card.is-linked:active {
-  transform: translateY(1px);
 }
 
 /* The head: the languages on a label, the word count, and the red rule. */
@@ -339,12 +334,14 @@
 
 /* The footer sits at the bottom whatever the card above it holds, so
    cards side by side line up. */
+/* One line, always: a footer that wrapped would be taller than its
+   neighbours' and its rule would sit higher than theirs. */
 .hub-card__foot {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 12px;
   margin-top: auto;
   padding: 10px 12px 12px 16px;
   border-top: 2px solid var(--color-border);
@@ -352,16 +349,26 @@
 
 .hub-card__meta {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 6px 14px;
-  flex-wrap: wrap;
+  gap: 14px;
+  flex-wrap: nowrap;
   min-width: 0;
+  overflow: hidden;
   color: var(--color-text-subtle);
   font-size: 0.8rem;
   font-weight: 700;
 }
 
+.hub-card__date {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .hub-card__stat {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -376,6 +383,7 @@
 .hub-card__actions {
   position: relative;
   z-index: 2;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -391,6 +399,14 @@
 .hub-card__link svg {
   width: 16px;
   height: 16px;
+}
+
+/* A narrow card keeps the count and its keys; the date is on the deck's page.
+   Wide enough for "In my decks" beside a full date, or no date at all. */
+@container (max-width: 400px) {
+  .hub-card__date {
+    display: none;
+  }
 }
 
 /* ----- placeholders while the first page loads ----- */
@@ -443,11 +459,6 @@
   .hub-card,
   .browse-decks-panel__results {
     transition: none;
-  }
-
-  .hub-card.is-linked:hover,
-  .hub-card.is-linked:active {
-    transform: none;
   }
 
   .hub-card__bone {
