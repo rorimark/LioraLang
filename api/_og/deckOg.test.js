@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { renderDeckImage } from "../og-deck-image.js";
+import { describe, expect, it, vi } from "vitest";
+import { renderDeckImage, withoutComplexScript } from "../og-deck-image.js";
 import { buildDeckOgTree, titleSize, truncate } from "./deckOgLayout.js";
 import { pickSampleCard, resolveSideLabels } from "./deckSample.js";
+import { findScriptFonts } from "./scriptFonts.js";
 
 const languagePackage = {
   deck: { name: "Travel", sourceLanguage: "English", targetLanguage: "Polish" },
@@ -103,4 +104,35 @@ describe("renderDeckImage", () => {
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
   }, 20000);
+});
+
+describe("decks in other scripts", () => {
+  it("draws Cyrillic, Vietnamese and the arrow from the shipped fonts, without a download", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      await renderDeckImage({
+        deck: { slug: "ru", title: "Русский: Tiếng Việt", source_language: "Russian", target_languages: ["Polish"], words_count: 2 },
+        deckPackage: { deck: { sourceLanguage: "Russian", targetLanguage: "Polish" }, words: [{ source: "спасибо", target: "dziękuję" }] },
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  }, 20000);
+
+  it("asks for the Noto family of each script, with only the letters drawn", () => {
+    expect(findScriptFonts("食べる 日本")).toEqual([{ family: "Noto Sans JP", text: "食べる日本" }]);
+    expect(findScriptFonts("你好")).toEqual([{ family: "Noto Sans SC", text: "你好" }]);
+    expect(findScriptFonts("감사 καλή ไทย")).toEqual([
+      { family: "Noto Sans KR", text: "감사" },
+      { family: "Noto Sans", text: "καλή" },
+      { family: "Noto Sans Thai", text: "ไทย" },
+    ]);
+    expect(findScriptFonts("Привет, Łódź, cảm ơn")).toEqual([]);
+  });
+
+  it("leaves no stray separators when a script has to go", () => {
+    expect(withoutComplexScript("Ελληνικά · العربية · ไทย")).toBe("Ελληνικά · ไทย");
+    expect(withoutComplexScript("العربية · English")).toBe("English");
+  });
 });

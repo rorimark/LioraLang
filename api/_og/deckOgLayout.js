@@ -32,6 +32,11 @@ const GRADES = [
   ["Easy", "#2fbf52", "#22963f"],
 ];
 
+// Every subset of the shipped fonts, in order; the Noto families a deck in
+// another script needs come after these on their own.
+export const UI_FONT = "Nunito, Nunito Latin Ext, Nunito Cyrillic, Nunito Vietnamese";
+export const MONO_FONT = "JetBrains Mono, JetBrains Mono Latin Ext, JetBrains Mono Cyrillic";
+
 const SHADOW = "0 1px 0 rgba(16, 24, 40, 0.04), 0 26px 48px -24px rgba(16, 24, 40, 0.38)";
 
 // A Satori node. Every element is a flex box, as Satori requires for more
@@ -45,6 +50,16 @@ const h = (style, ...children) => ({
 });
 
 const img = (style, src) => ({ type: "img", props: { src, style } });
+
+// The arrow between two languages, drawn rather than typed: none of the
+// shipped font subsets has "→", and a borrowed one would not match.
+const arrow = (size, color) =>
+  img(
+    { width: size, height: size },
+    `data:image/svg+xml;base64,${btoa(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg>`,
+    )}`,
+  );
 
 export const truncate = (value, max) => {
   const text = typeof value === "string" ? value.trim() : "";
@@ -71,7 +86,7 @@ const key = (text, { mono = false } = {}) =>
       border: `2px solid ${C.border}`,
       borderBottomWidth: 5,
       background: C.paper,
-      fontFamily: mono ? "JetBrains Mono" : "Nunito",
+      fontFamily: mono ? MONO_FONT : UI_FONT,
       fontWeight: mono ? 500 : 800,
       fontSize: 25,
       color: C.ink,
@@ -164,7 +179,7 @@ const codeCard = ({ label, word, code }) =>
     h({ marginTop: 14, fontSize: 24, lineHeight: 1.2, fontWeight: 800, color: C.codeText }, truncate(word, code.length > 0 ? 64 : 110)),
     code.length > 0
       ? h(
-          { marginTop: 14, flexDirection: "column", fontFamily: "JetBrains Mono", fontSize: 18, lineHeight: 1.45, color: C.codeText },
+          { marginTop: 14, flexDirection: "column", fontFamily: MONO_FONT, fontSize: 18, lineHeight: 1.45, color: C.codeText },
           ...code.slice(0, 4).map((line, index) =>
             h(
               {},
@@ -232,7 +247,10 @@ const coverCard = ({ label, pair }) =>
       boxShadow: SHADOW,
     },
     h({ position: "absolute", left: 22, top: 18 }, sideLabel(label)),
-    h({ fontSize: 40, lineHeight: 1.08, fontWeight: 900, color: C.ink }, truncate(pair.join(" → "), 40)),
+    h(
+      { alignItems: "center", flexWrap: "wrap", gap: 12, fontSize: 40, lineHeight: 1.08, fontWeight: 900, color: C.ink },
+      ...pair.slice(0, 2).flatMap((name, index) => [index > 0 ? arrow(32, C.subtle) : null, h({}, truncate(name, 18))]),
+    ),
   );
 
 const gradeKeys = () =>
@@ -273,7 +291,7 @@ export const buildDeckOgTree = ({ title, labels, tags, wordsCount, downloadsCoun
       : indexCard({ label: labels.front, word: sample.front, example: sample.example });
 
   return h(
-    { width: OG_WIDTH, height: OG_HEIGHT, position: "relative", background: C.desk, fontFamily: "Nunito", color: C.ink },
+    { width: OG_WIDTH, height: OG_HEIGHT, position: "relative", background: C.desk, fontFamily: UI_FONT, color: C.ink },
 
     // Left: whose deck this is and what it holds.
     h(
@@ -291,7 +309,7 @@ export const buildDeckOgTree = ({ title, labels, tags, wordsCount, downloadsCoun
           ? h(
               { marginTop: 26, alignItems: "center", gap: 12, flexWrap: "wrap" },
               ...labels.pair.slice(0, 3).flatMap((name, index) => [
-                index > 0 ? h({ fontSize: 28, fontWeight: 900, color: C.subtle }, index === 1 ? "→" : "·") : null,
+                index === 1 ? arrow(26, C.subtle) : index > 1 ? h({ fontSize: 28, fontWeight: 900, color: C.subtle }, "·") : null,
                 key(name),
               ]),
             )
