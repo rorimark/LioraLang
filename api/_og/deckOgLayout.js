@@ -37,6 +37,11 @@ const GRADES = [
 export const UI_FONT = "Nunito, Nunito Latin Ext, Nunito Cyrillic, Nunito Vietnamese";
 export const MONO_FONT = "JetBrains Mono, JetBrains Mono Latin Ext, JetBrains Mono Cyrillic";
 
+// How far a 24 px label sits above the bottom of its box, less than a
+// 46 px number does; lifting it by the difference puts both on one
+// baseline (measured, since Satori's baseline alignment overshoots).
+const STAT_LABEL_LIFT = 7;
+
 const SHADOW = "0 1px 0 rgba(16, 24, 40, 0.04), 0 26px 48px -24px rgba(16, 24, 40, 0.38)";
 
 // A Satori node. Every element is a flex box, as Satori requires for more
@@ -302,7 +307,9 @@ export const buildDeckOgTree = ({ title, labels, tags, wordsCount, downloadsCoun
         { alignItems: "center", gap: 14 },
         img({ width: 50, height: 50 }, logoSrc),
         h({ fontSize: 34, fontWeight: 900, color: C.primary, letterSpacing: -0.5 }, brand),
-        h({ marginLeft: 6, fontSize: 22, fontWeight: 800, color: C.subtle }, "Community deck"),
+        // Set on the name's baseline: centred, the smaller note would float
+        // above it. (Satori's own baseline alignment overshoots.)
+        h({ marginLeft: 6, marginTop: 7, fontSize: 22, fontWeight: 800, color: C.subtle }, "Community deck"),
       ),
       h(
         { flexDirection: "column" },
@@ -324,16 +331,16 @@ export const buildDeckOgTree = ({ title, labels, tags, wordsCount, downloadsCoun
         { alignItems: "flex-end", gap: 34 },
         wordsCount > 0
           ? h(
-              { alignItems: "baseline", gap: 10 },
+              { alignItems: "flex-end", gap: 10 },
               h({ fontSize: 46, fontWeight: 900, color: C.ink }, String(wordsCount)),
-              h({ fontSize: 24, fontWeight: 800, color: C.muted }, unit),
+              h({ marginBottom: STAT_LABEL_LIFT, fontSize: 24, fontWeight: 800, color: C.muted }, unit),
             )
           : null,
         downloadsCount > 0
           ? h(
-              { alignItems: "baseline", gap: 10 },
+              { alignItems: "flex-end", gap: 10 },
               h({ fontSize: 46, fontWeight: 900, color: C.ink }, String(downloadsCount)),
-              h({ fontSize: 24, fontWeight: 800, color: C.muted }, downloadsCount === 1 ? "download" : "downloads"),
+              h({ marginBottom: STAT_LABEL_LIFT, fontSize: 24, fontWeight: 800, color: C.muted }, downloadsCount === 1 ? "download" : "downloads"),
             )
           : null,
       ),
